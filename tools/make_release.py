@@ -41,6 +41,7 @@ APP_INCLUDE = [
     "setup.bat",
     "setup.sh",
     "setup.command",
+    "setup-tts.sh",
     "README.md",
     "ISTRUZIONI.md",
     "LICENSE",
@@ -86,6 +87,17 @@ def _gather(with_runtime: bool) -> list:
                     continue
                 files.append(file_path)
         else:
+            files.append(path)
+    # Pesi base training v2 48k: inclusi nell'installer per evitare download obbligatorio.
+    for rel in (os.path.join("models", "training", "pretrained_v2"),
+                os.path.join("models", ".components", "training-pretrained-v2-48k.json")):
+        path = os.path.join(ROOT, rel)
+        if os.path.isdir(path):
+            for base, dirs, names in os.walk(path):
+                dirs[:] = [d for d in dirs if d != "__pycache__"]
+                for name in names:
+                    files.append(os.path.join(base, name))
+        elif os.path.isfile(path):
             files.append(path)
     if with_runtime:
         runtime = os.path.join(ROOT, "runtime")

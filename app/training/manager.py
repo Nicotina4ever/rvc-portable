@@ -13,11 +13,12 @@ import uuid
 from collections import deque
 from typing import Any, Deque, Dict, List, Optional
 
+from ..core.gpu import GATE
 from . import assets as assets_module
 from . import dataset as dataset_module
 from . import pipeline
 from .filelist import build_filelist
-from .presets import DEFAULT_PRESET, get_preset, preset_list
+from .presets import DEFAULT_PRESET, get_preset, preset_list, suggest_batch_size
 
 STATE_VERSION = 1
 MAX_JOBS = 80
@@ -324,7 +325,17 @@ class TrainingService:
         )
         disk = shutil.disk_usage(self.paths.data_dir)
         cuda = self._probe_cuda()
+        suggestions = {
+            item["id"]: suggest_batch_size(
+                float(cuda.get("vram_gb") or 0.0),
+                item["id"],
+                gpu_available=bool(cuda.get("available")),
+            )
+            for item in preset_list()
+        }
         return {
+            "batch_suggestions": suggestions,
+            "auto_batch": bool(getattr(training, "auto_batch", True)),
             "enabled": bool(training.enabled),
             "python": pipeline.resolve_python(self.paths),
             "vendor": pipeline.VENDOR_ROOT,
@@ -398,7 +409,14 @@ class TrainingService:
 
         name = str((request or {}).get("name") or "").strip() or "Modello"
         preset = get_preset((request or {}).get("preset") or DEFAULT_PRESET)
-        settings = self._resolve_settings(training.dict(), preset.to_dict(), (request or {}).get("overrides"))
+        cuda = self._probe_cuda()
+        settings = self._resolve_settings(
+            training.dict(),
+            preset.to_dict(),
+            (request or {}).get("overrides"),
+            vram_gb=float(cuda.get("vram_gb") or 0.0),
+            gpu_available=bool(cuda.get("available")),
+        )
 
         disk = shutil.disk_usage(self.paths.data_dir)
         if disk.free < DISK_MARGIN_BYTES:
@@ -456,7 +474,12 @@ class TrainingService:
         return job
 
     def _resolve_settings(
-        self, defaults: Dict[str, Any], preset: Dict[str, Any], overrides: Optional[Dict[str, Any]]
+        self,
+        defaults: Dict[str, Any],
+        preset: Dict[str, Any],
+        overrides: Optional[Dict[str, Any]],
+        vram_gb: float = 0.0,
+        gpu_available: bool = True,
     ) -> Dict[str, Any]:
         overrides = overrides if isinstance(overrides, dict) else {}
         merged = {
@@ -466,6 +489,7 @@ class TrainingService:
             "f0_method": str(overrides.get("f0_method", defaults.get("f0_method", "rmvpe"))).lower(),
             "epochs": int(overrides.get("epochs", preset.get("epochs", 250))),
             "batch_size": int(overrides.get("batch_size", preset.get("batch_size", 6))),
+            "auto_batch": bool(overrides.get("auto_batch", defaults.get("auto_batch", True))),
             "save_every": int(overrides.get("save_every", preset.get("save_every", 20))),
             "keep_intermediate": bool(
                 overrides.get("keep_intermediate", defaults.get("keep_intermediate", True))
@@ -496,6 +520,13 @@ class TrainingService:
             )
         if merged["epochs"] < 10 or merged["epochs"] > 2000:
             raise TrainingError("Epoche fuori intervallo (10-2000)", "training_settings_invalid")
+        if merged["auto_batch"]:
+            merged["batch_size"] = suggest_batch_size(
+                vram_gb,
+                str(preset.get("id") or "bilanciato"),
+                gpu_available=bool(gpu_available and merged.get("device") != "cpu"),
+            )
+            merged["batch_auto_source"] = "vram=%.1f-preset=%s" % (float(vram_gb or 0), preset.get("id") or "bilanciato")
         if merged["batch_size"] < 1 or merged["batch_size"] > 64:
             raise TrainingError("Batch size fuori intervallo (1-64)", "training_settings_invalid")
         if merged["auto_stop_patience"] < 10 or merged["auto_stop_patience"] > 500:
@@ -641,12 +672,24 @@ class TrainingService:
         )
 
         held_queue = False
+        gpu_lease = None
         try:
             settings = job["settings"]
             if settings.get("exclusive_gpu") and self.job_queue is not None:
                 self._wait_for_idle_queue(cancel)
                 self.job_queue.hold("training %s" % job["name"])
                 held_queue = True
+                try:
+                    engine = getattr(self.job_queue, "engine", None)
+                    if engine is not None and hasattr(engine, "unload"):
+                        engine.unload()
+                        self._append_log(log_path, "motore RVC scaricato per liberare VRAM")
+                        time.sleep(0.5)
+                except Exception as exc:
+                    self._append_log(log_path, "unload motore prima del training non riuscito: %s" % exc)
+                gpu_lease = GATE.hold("training %s" % job["name"])
+                gpu_lease.__enter__()
+                self._append_log(log_path, "GPU riservata al training")
 
             # 1) dataset
             if cancel.is_set():
@@ -880,6 +923,11 @@ class TrainingService:
             )
             self._append_log(log_path, "ERRORE imprevisto: %s" % exc)
         finally:
+            if gpu_lease is not None:
+                try:
+                    gpu_lease.__exit__(None, None, None)
+                except Exception:
+                    pass
             self._processes.pop(job_id, None)
             if held_queue and self.job_queue is not None:
                 try:

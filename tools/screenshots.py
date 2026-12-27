@@ -79,7 +79,7 @@ def main(argv=None) -> int:
         target = os.path.join(OUT_DIR, "%s.png" % view)
         if os.path.exists(target):
             os.remove(target)
-        url = "%s/?t=%s" % (args.base, token)
+        url = "%s/?t=%s&shot=1" % (args.base, token)
         command = [
             browser,
             "--headless=new",
@@ -88,6 +88,7 @@ def main(argv=None) -> int:
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-sync",
+            "--virtual-time-budget=8000",
             "--window-size=%d,%d" % (args.width, args.height),
             "--force-device-scale-factor=1",
             "--user-data-dir=%s" % profile,

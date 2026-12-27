@@ -26,6 +26,7 @@ def main(argv=None) -> int:
     parser.add_argument("--remove", action="append", default=[], help="rimuove i componenti indicati")
     parser.add_argument("--list", action="store_true", help="elenca stato e dimensione")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--adopt", action="store_true", help="registra file gia' presenti e verificati")
     args = parser.parse_args(argv)
 
     paths = AppPaths.create()
@@ -65,6 +66,11 @@ def main(argv=None) -> int:
             if before["installed"]:
                 if not args.quiet:
                     print("%s: gia' installato" % component_id)
+                continue
+            if args.adopt:
+                service.adopt(component_id)
+                if not args.quiet:
+                    print("%s: registrato" % component_id)
                 continue
             if not args.quiet:
                 print("installazione %s (%.1f MB)..." % (component_id, before["size_bytes"] / 1048576.0))

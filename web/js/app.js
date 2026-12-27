@@ -27,7 +27,7 @@ import { initModal, panelModal } from "./components/modal.js";
 import { btn, emptyState } from "./components/ui.js";
 import { initRouter, show as showView, refreshCurrentView, currentViewId, currentView, VIEW_IDS } from "./core/router.js";
 
-const ALLOWED_VIEWS = ["dashboard", "config", "monitor", "models", "training", "cloud", "advanced"];
+const ALLOWED_VIEWS = ["dashboard", "config", "monitor", "models", "training", "tts", "storage", "cloud", "advanced"];
 const LANG_KEY = "rvc.lang";
 
 const refs = {};
@@ -157,7 +157,7 @@ function openHelp() {
     list,
     h("h3", { class: "help-heading", text: t("help.aboutTitle") }),
     h("p", { class: "help-text", text: t("help.aboutText") }),
-    h("p", { class: "help-version", text: t("advanced.version") + ": " + (meta.version || state.version || "3.0.0") })
+    h("p", { class: "help-version", text: t("advanced.version") + ": " + (meta.version || state.version || "3.5.0") })
   );
   panelModal({ title: t("help.title"), content, okLabel: t("help.close") });
 }
@@ -212,7 +212,7 @@ function renderChrome() {
   if (refs.footerDevice) refs.footerDevice.textContent = t("footer.device", { device });
   const active = state.jobs.filter((job) => job.state === "queued" || job.state === "running").length;
   if (refs.footerJobs) refs.footerJobs.textContent = t("footer.activeJobs", { count: active });
-  if (refs.footerVersion) refs.footerVersion.textContent = t("footer.version", { version: state.version || "3.0.0" });
+  if (refs.footerVersion) refs.footerVersion.textContent = t("footer.version", { version: state.version || "3.5.0" });
   renderNavActive(currentViewId());
 }
 
@@ -527,8 +527,11 @@ async function boot() {
 
   /* dati di sfondo + SSE */
   refreshCore();
-  await startEvents();
-  startPolling();
+  const screenshotMode = new URLSearchParams(window.location.search).has("shot");
+  if (!screenshotMode) {
+    await startEvents();
+    startPolling();
+  }
   bindShortcuts();
 }
 
@@ -556,3 +559,52 @@ boot().catch((err) => {
 
 /* riferimento per scorciatoie/strumenti esterni (solo lettura) */
 window.__rvc = { state, api, getLastEventId };
+
+/* Banner di supporto GitHub: una volta ogni 14 giorni, chiudibile con X. */
+function initStarBanner() {
+  const KEY = "rvc.star.next";
+  let next = 0;
+  try { next = Number(localStorage.getItem(KEY) || 0); } catch (err) { next = 0; }
+  if (next > Date.now()) return;
+  const show = () => {
+    if (document.querySelector(".star-banner")) return;
+    const banner = document.createElement("div");
+    banner.className = "star-banner";
+    banner.setAttribute("role", "region");
+    banner.setAttribute("aria-label", "GitHub");
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("class", "star-banner-icon");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", "M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9L12 2.6z");
+    icon.appendChild(path);
+    const text = document.createElement("span");
+    text.className = "star-banner-text";
+    text.appendChild(document.createTextNode(t("star.text") + " "));
+    const link = document.createElement("a");
+    link.className = "star-banner-link";
+    link.href = "https://github.com/Nicotina4ever/rvc-portable";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = t("star.link");
+    text.appendChild(link);
+    const close = document.createElement("button");
+    close.className = "star-banner-close";
+    close.type = "button";
+    close.setAttribute("aria-label", t("star.close"));
+    close.title = t("star.close");
+    close.textContent = "×";
+    close.addEventListener("click", () => {
+      try { localStorage.setItem(KEY, String(Date.now() + 14 * 86400000)); } catch (err) { /* ignore */ }
+      banner.remove();
+      document.body.classList.remove("has-star-banner");
+    });
+    banner.append(icon, text, close);
+    document.body.prepend(banner);
+    document.body.classList.add("has-star-banner");
+  };
+  setTimeout(show, 8000);
+}
+initStarBanner();

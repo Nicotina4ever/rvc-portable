@@ -99,6 +99,25 @@ Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,
    togliendo musica/jingle; poi usare l'auto-test per scegliere `index_rate`/`protect`/formant.
 3. Valutare restauro audio / TTS per le parole dove il modello fatica (progetto separato).
 
+
+### Fase 0 e avvio Fase 2 (27/12/2026)
+
+- **Spike TTS riuscito** sulla RTX 4060 Ti: Qwen3-TTS 1.7B Base (caricamento 12,3 s, 4,6 s
+  audio in 20,5 s, picco 4185 MB) e CustomVoice 1.7B (3,3 s / 6,2 s, 4123 MB), unload ok.
+  LFM3-Audio-2B Q8_0 + mmproj con llama.cpp build 12977 trascrive correttamente l'italiano.
+  Dettagli: `docs/SPIKE-TTS.md`.
+- Modelli scaricati in `models/qwen3-tts/` e `models/lfm3-audio-2b/`; output di prova in
+  `data/tmp/spike/`. Nessuna release pubblicata per queste modifiche.
+- **Nucleo TTS** (senza UI e senza worker di coda): adapter con capacità dichiarate,
+  preparatore prompt italiano, chunker, WER/diff, progetti persistenti con requisito
+  esplicito di audio+trascrizione per Base, worker JSONL Qwen e client con cache/temp nel
+  progetto, API progetti/prompt/riferimento. Test unitari e di integrazione verdi.
+- **Batch automatico dalla VRAM** con unload del motore RVC prima del training;
+  interruttore in Addestramento per tornare al valore manuale.
+- **Da fare**: coda TTS e coordinatore GPU, runtime laterale impacchettato, catalogo
+  componenti TTS/LFM, UI editor + anteprima continua, QA, RVC-only, Android, aggiornamenti.
+  Nessun bump di versione fino a completamento.
+
 ## Fase 1 del piano (27/12/2026)
 
 - **Pesi training inclusi**: `setup.bat` scarica e verifica il pacchetto v2 48 kHz

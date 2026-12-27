@@ -83,6 +83,16 @@ class ComponentService:
             raise ComponentError("Componente sconosciuto: %s" % component_id, "component_not_found")
         return component
 
+    def _component_root(self, component: Dict[str, Any]) -> str:
+        return self.paths.app_root if str(component.get("install_root") or "") == "app" else self.assets_root
+
+    def _component_target(self, component: Dict[str, Any], relative_path: str) -> str:
+        root = self._component_root(component)
+        target = os.path.normpath(os.path.join(root, relative_path))
+        if os.path.commonpath([os.path.normpath(root), target]) != os.path.normpath(root):
+            raise ComponentError("Percorso componente non sicuro", "component_archive_invalid")
+        return target
+
     def _marker_path(self, component_id: str) -> str:
         return os.path.join(self.markers_root, component_id + ".json")
 
@@ -97,6 +107,15 @@ class ComponentService:
     def _files_present(self, component: Dict[str, Any], marker: Optional[Dict[str, Any]]) -> bool:
         if not marker or marker.get("version") != component.get("version"):
             return False
+        if component.get("tree"):
+            root = self._component_root(component)
+            if not marker.get("paths"):
+                return False
+            for rel in marker.get("paths") or []:
+                target = self._component_target(component, str(rel))
+                if not os.path.isdir(target):
+                    return False
+            return True
         entries = marker.get("files")
         if not isinstance(entries, list) or len(entries) != len(component.get("files") or []):
             return False
@@ -147,7 +166,7 @@ class ComponentService:
             "license": component.get("license") or "",
             "status": "installed" if installed else ("downloading" if state in ("queued", "downloading", "verifying") else "missing"),
             "installed": installed,
-            "installed_bytes": sum(int(f.get("size") or 0) for f in files) if installed else 0,
+            "installed_bytes": (total if component.get("tree") else sum(int(f.get("size") or 0) for f in files)) if installed else 0,
             "size_bytes": total,
             "progress": progress if not installed else 100,
             "downloaded_bytes": downloaded,
@@ -159,6 +178,49 @@ class ComponentService:
 
     def required_missing(self) -> List[Dict[str, Any]]:
         return [item for item in self.list_components() if item["required"] and not item["installed"]]
+
+    def adopt(self, component_id: str) -> Dict[str, Any]:
+        """Registra file gia' presenti e verificati (migrazione/installazioni locali)."""
+        component = self.catalog_component(component_id)
+        if component.get("tree"):
+            paths = []
+            for rel in component.get("remove_paths") or []:
+                target = self._component_target(component, str(rel))
+                if not os.path.isdir(target):
+                    raise ComponentError("Cartella runtime mancante: %s" % rel, "component_missing")
+                paths.append(str(rel))
+            os.makedirs(self.markers_root, exist_ok=True)
+            marker = {"component_id": component_id, "version": str(component.get("version") or ""),
+                      "family": "", "files": [], "paths": paths,
+                      "size": int((component.get("archive") or {}).get("size") or 0), "installed_at": time.time()}
+            marker_path = self._marker_path(component_id)
+            temp = marker_path + ".tmp"
+            with open(temp, "w", encoding="utf-8") as handle:
+                json.dump(marker, handle, ensure_ascii=False, indent=2)
+            os.replace(temp, marker_path)
+            return self.status(component_id)
+        files = self._catalog_files(component)
+        marker_files = []
+        for item in files:
+            target = os.path.join(self.assets_root, str(item["relative_path"]))
+            if not os.path.isfile(target) or os.path.getsize(target) != int(item.get("size") or 0):
+                raise ComponentError("File mancante o dimensione errata: %s" % item.get("name"), "component_missing")
+            if _sha256_file(target).lower() != str(item.get("sha256") or "").lower():
+                raise ComponentError("Hash errato: %s" % item.get("name"), "component_hash_mismatch")
+            marker_files.append({"name": str(item.get("name")),
+                                 "path": str(item["relative_path"]),
+                                 "sha256": str(item.get("sha256")),
+                                 "size": int(item.get("size") or 0)})
+        os.makedirs(self.markers_root, exist_ok=True)
+        marker = {"component_id": component_id, "version": str(component.get("version") or ""),
+                  "family": str(component.get("family") or ""), "files": marker_files,
+                  "size": sum(int(item.get("size") or 0) for item in files), "installed_at": time.time()}
+        marker_path = self._marker_path(component_id)
+        temp = marker_path + ".tmp"
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(marker, handle, ensure_ascii=False, indent=2)
+        os.replace(temp, marker_path)
+        return self.status(component_id)
 
     # ------------------------------------------------------------- download
     def _set_task(self, component_id: str, **fields: Any) -> None:
@@ -206,7 +268,7 @@ class ComponentService:
             component = self.catalog_component(component_id)
             self._set_task(component_id, state="downloading", progress=0.0, error="", downloaded=0)
             self.logger.info("installazione componente %s", component_id)
-            marker = self._install_component(component)
+            marker = self._install_tree(component) if component.get("tree") else self._install_component(component)
             self._set_task(component_id, state="installed", progress=100.0, error="", downloaded=marker.get("size") or 0)
             self.logger.info("componente installato: %s", component_id)
         except ComponentError as exc:
@@ -308,6 +370,83 @@ class ComponentService:
             % (os.path.basename(destination), errors[-1] if errors else "errore sconosciuto"),
             "component_download_failed",
         )
+
+    def _download_archive_full(self, component_id: str, archive: Dict[str, Any], destination: str, progress: Callable[[int], None]) -> None:
+        parts = archive.get("parts") or []
+        if not parts:
+            self._download_file(component_id, str(archive.get("url") or ""), destination, str(archive.get("sha256") or ""), int(archive.get("size") or 0), progress, mirrors=archive.get("mirrors") or [])
+            return
+        os.makedirs(self.downloads_root, exist_ok=True)
+        base_url = str(archive.get("url") or "")
+        collected = b""
+        for index, part in enumerate(parts, start=1):
+            part_url = "%s.%03d" % (base_url, index)
+            part_path = os.path.join(self.downloads_root, "%s.part%03d" % (component_id, index))
+            self._download_file(component_id, part_url, part_path, str(part.get("sha256") or ""), int(part.get("size") or 0),
+                                lambda done, i=index: progress(int(sum(int(p.get("size") or 0) for p in parts[: i - 1])) + done))
+            with open(part_path, "rb") as handle:
+                block = handle.read(1024 * 1024)
+                while block:
+                    collected += block
+                    block = handle.read(1024 * 1024)
+            os.remove(part_path)
+        digest = hashlib.sha256(collected).hexdigest()
+        if str(archive.get("sha256") or "").lower() != digest.lower() or len(collected) != int(archive.get("size") or 0):
+            raise ComponentError("SHA-256/dimensione archivio non corrispondenti", "component_hash_mismatch")
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        with open(destination, "wb") as handle:
+            handle.write(collected)
+
+    def _install_tree(self, component: Dict[str, Any]) -> Dict[str, Any]:
+        component_id = str(component["id"])
+        archive = component.get("archive") or {}
+        total = int(archive.get("size") or 0)
+        archive_path = os.path.join(self.downloads_root, os.path.basename(str(archive.get("url") or "archive.zip")))
+        downloaded = [0]
+        def overall(done: int) -> None:
+            downloaded[0] = max(downloaded[0], done)
+            self._set_task(component_id, state="downloading", progress=min(99.0, round(done * 100.0 / total, 1)) if total else 0.0, downloaded=downloaded[0])
+        staging = os.path.join(self.assets_root, ".staging", component_id)
+        shutil.rmtree(staging, ignore_errors=True)
+        try:
+            self._download_archive_full(component_id, archive, archive_path, overall)
+            self._set_task(component_id, state="verifying", progress=99.0)
+            self._safe_extract(archive_path, staging)
+            paths = []
+            for rel in component.get("remove_paths") or []:
+                rel = str(rel).replace("\\", "/")
+                src = os.path.join(staging, *rel.split("/"))
+                if not os.path.isdir(src):
+                    raise ComponentError("Cartella mancante nell'archivio: %s" % rel, "component_archive_invalid")
+                dst = self._component_target(component, rel)
+                backup = None
+                if os.path.isdir(dst):
+                    backup = dst + ".old-" + uuid.uuid4().hex[:6]
+                    os.replace(dst, backup)
+                try:
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.move(src, dst)
+                except Exception:
+                    if backup and not os.path.isdir(dst):
+                        os.replace(backup, dst)
+                    raise
+                if backup:
+                    shutil.rmtree(backup, ignore_errors=True)
+                paths.append(rel)
+            try:
+                os.remove(archive_path)
+            except OSError:
+                pass
+            marker = {"component_id": component_id, "version": str(component.get("version") or ""),
+                      "family": "", "files": [], "paths": paths, "size": total, "installed_at": time.time()}
+            marker_path = self._marker_path(component_id)
+            temp = marker_path + ".tmp"
+            with open(temp, "w", encoding="utf-8") as handle:
+                json.dump(marker, handle, ensure_ascii=False, indent=2)
+            os.replace(temp, marker_path)
+            return marker
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
 
     def _safe_extract(self, archive: str, staging: str) -> None:
         root = os.path.abspath(staging)
@@ -447,7 +586,7 @@ class ComponentService:
 
     # --------------------------------------------------------------- remove
     def remove(self, component_id: str) -> Dict[str, Any]:
-        self.catalog_component(component_id)
+        component = self.catalog_component(component_id)
         if self.busy_check and self.busy_check():
             raise ComponentError("C'e' un job attivo: attendi o annullalo prima di rimuovere i pesi", "component_busy")
         with self._lock:
@@ -457,7 +596,17 @@ class ComponentService:
         marker = self._read_marker(component_id)
         removed = 0
         freed = 0
-        if marker:
+        if component.get("tree") and marker:
+            for rel in marker.get("paths") or []:
+                try:
+                    target = self._component_target(component, str(rel))
+                    if os.path.isdir(target):
+                        freed += sum(os.path.getsize(os.path.join(b, n)) for b, _d, ns in os.walk(target) for n in ns)
+                        shutil.rmtree(target)
+                        removed += 1
+                except OSError:
+                    pass
+        elif marker:
             for entry in marker.get("files") or []:
                 try:
                     relative = str(entry.get("path") or "")

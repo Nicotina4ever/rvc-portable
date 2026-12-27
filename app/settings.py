@@ -189,6 +189,7 @@ class TrainingSettings(BaseModel):
     f0_method: str = "rmvpe"
     epochs: int = Field(250, ge=10, le=2000)
     batch_size: int = Field(6, ge=1, le=64)
+    auto_batch: bool = True
     save_every: int = Field(20, ge=1, le=500)
     keep_intermediate: bool = True
     exclusive_gpu: bool = True
@@ -328,7 +329,7 @@ class UISettings(BaseModel):
     @validator("last_view")
     def _view(cls, value):  # noqa: N805
         value = (value or "dashboard").strip().lower()
-        allowed = ("dashboard", "config", "monitor", "models", "cloud", "advanced")
+        allowed = ("dashboard", "config", "monitor", "models", "training", "tts", "storage", "cloud", "advanced")
         return value if value in allowed else "dashboard"
 
 

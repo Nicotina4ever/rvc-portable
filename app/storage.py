@@ -96,6 +96,18 @@ def report(paths: AppPaths, training_service=None, component_service=None) -> Di
         "safe": not downloading,
     })
 
+    tts_bytes = 0
+    tts_root = os.path.join(paths.data_dir, "tts", "projects")
+    if os.path.isdir(tts_root):
+        for project in os.scandir(tts_root):
+            if project.is_dir():
+                for sub in ("preview", "exports"):
+                    folder = os.path.join(project.path, sub)
+                    if _within(paths, folder):
+                        tts_bytes += _tree_bytes(folder)
+    items.append({"id": "tts_preview", "title": "Anteprime ed export TTS",
+                  "bytes": tts_bytes, "description": "WAV di anteprima ed export dei progetti TTS; si rigenerano dall anteprima.", "safe": True})
+
     training_bytes = 0
     if training_service is not None:
         try:
@@ -124,7 +136,7 @@ def report(paths: AppPaths, training_service=None, component_service=None) -> Di
 
 
 def clean(paths: AppPaths, ids: Optional[List[str]] = None, training_service=None, component_service=None) -> Dict[str, Any]:
-    selected = set(ids) if ids is not None else {"temp", "models_cache", "training_cache"}
+    selected = set(ids) if ids is not None else {"temp", "models_cache", "training_cache", "tts_preview"}
     before = report(paths, training_service, component_service)
     freed = 0
     notes: List[str] = []
@@ -155,6 +167,16 @@ def clean(paths: AppPaths, ids: Optional[List[str]] = None, training_service=Non
                 if _within(paths, path):
                     freed += _clear_dir(path)
             notes.append("models_cache")
+    if "tts_preview" in selected:
+        tts_root = os.path.join(paths.data_dir, "tts", "projects")
+        if os.path.isdir(tts_root):
+            for project in os.scandir(tts_root):
+                if project.is_dir():
+                    for sub in ("preview", "exports"):
+                        folder = os.path.join(project.path, sub)
+                        if _within(paths, folder):
+                            freed += _clear_dir(folder)
+        notes.append("tts_preview")
     if "training_cache" in selected and training_service is not None:
         try:
             result = training_service.clean_terminal_caches()

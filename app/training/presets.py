@@ -60,3 +60,26 @@ def preset_list() -> List[Dict[str, Any]]:
 def get_preset(preset_id: str) -> TrainingPreset:
     key = str(preset_id or "").strip().lower()
     return PRESETS.get(key) or PRESETS[DEFAULT_PRESET]
+
+
+def suggest_batch_size(vram_gb: float, preset_id: str, gpu_available: bool = True) -> int:
+    """Batch prudente in base alla VRAM e al preset (8 GB = valori del preset).
+
+    Sotto 8 GB si scende per evitare OOM; sopra si sale fino a un tetto per preset.
+    """
+    base = int((PRESETS.get(str(preset_id or "").strip().lower()) or PRESETS[DEFAULT_PRESET]).batch_size)
+    if not gpu_available or not vram_gb or float(vram_gb) <= 0:
+        return 2
+    vram = float(vram_gb)
+    if vram < 5.0:
+        value = 2
+    elif vram < 7.0:
+        value = 4
+    elif vram < 9.0:
+        value = base
+    else:
+        value = int(round(base * (vram / 8.0)))
+    cap = {"veloce": 24, "bilanciato": 18, "qualita": 12}.get(
+        str(preset_id or "").strip().lower(), 16
+    )
+    return max(1, min(cap, value))

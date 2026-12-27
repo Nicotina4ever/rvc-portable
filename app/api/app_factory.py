@@ -29,6 +29,8 @@ from .routes import (
     storage,
     system,
     training,
+    tts,
+    updates,
 )
 from .routes import (
     settings as settings_routes,
@@ -106,6 +108,8 @@ def create_app(
         training,
         components,
         storage,
+        tts,
+        updates,
         locales,
     ):
         app.include_router(module.router)

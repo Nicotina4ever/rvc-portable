@@ -7,6 +7,8 @@ import { configView } from "../views/config.js";
 import { monitorView } from "../views/monitor.js";
 import { modelsView } from "../views/models.js";
 import { trainingView } from "../views/training.js";
+import { ttsView } from "../views/tts.js";
+import { storageView } from "../views/storage.js";
 import { cloudView } from "../views/cloud.js";
 import { advancedView } from "../views/advanced.js";
 import { setupView } from "../views/setup.js";
@@ -17,6 +19,8 @@ const VIEWS = {
   monitor: monitorView,
   models: modelsView,
   training: trainingView,
+  tts: ttsView,
+  storage: storageView,
   cloud: cloudView,
   advanced: advancedView,
   setup: setupView,

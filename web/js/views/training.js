@@ -186,6 +186,14 @@ export const trainingView = {
     });
     const epochsField = textField({ id: "train-epochs", label: t("training.epochs"), value: "250", type: "number", info: t("training.info.epochs") });
     const batchField = textField({ id: "train-batch", label: t("training.batch"), value: "6", type: "number", info: t("training.info.batch") });
+    const autoBatchSwitch = switchField({
+      id: "train-autobatch",
+      label: t("training.autoBatch"),
+      checked: true,
+      hint: t("training.autoBatchHint"),
+      info: t("training.info.autoBatch"),
+      onChange: () => syncAutoBatch(),
+    });
     const saveEveryField = textField({ id: "train-save", label: t("training.saveEvery"), value: "20", type: "number", info: t("training.info.saveEvery") });
     const testSampleField = pathField({
       id: "train-test-sample",
@@ -235,6 +243,7 @@ export const trainingView = {
     );
     settingsCard.body.append(
       presetSelect.el,
+      autoBatchSwitch.el,
       f0Switch.el,
       f0MethodSelect.el,
       advanced
@@ -250,6 +259,17 @@ export const trainingView = {
       return (capabilities && capabilities.presets || []).find((item) => item.id === presetSelect.getValue()) || null;
     }
 
+    function syncAutoBatch() {
+      const auto = autoBatchSwitch.getValue();
+      const input = batchField.el.querySelector("input");
+      if (input) input.disabled = auto;
+      if (!auto) return;
+      const suggested = capabilities && capabilities.batch_suggestions
+        ? capabilities.batch_suggestions[presetSelect.getValue()]
+        : null;
+      if (suggested) batchField.setValue(suggested);
+    }
+
     function applyPreset() {
       const preset = currentPreset();
       if (!preset) return;
@@ -257,6 +277,7 @@ export const trainingView = {
       batchField.setValue(preset.batch_size);
       saveEveryField.setValue(preset.save_every);
       if (preset.auto_stop_patience) autoStopPatienceField.setValue(preset.auto_stop_patience);
+      syncAutoBatch();
     }
 
     function assetsReady() {
@@ -621,12 +642,14 @@ export const trainingView = {
         } catch (_err) {
           components = [];
         }
+        syncAutoBatch();
         if (capabilities && capabilities.defaults) {
           sampleRateSelect.setValue("48000");
           versionSelect.setValue("v2");
           f0Switch.setValue(Boolean(capabilities.defaults.f0));
           f0MethodSelect.setValue(String(capabilities.defaults.f0_method || "rmvpe"));
         }
+        syncAutoBatch();
         if (capabilities && capabilities.active) {
           selectedJobId = capabilities.active;
         }
@@ -681,6 +704,7 @@ export const trainingView = {
           f0_method: f0MethodSelect.getValue(),
           epochs: Number(epochsField.getValue() || 250),
           batch_size: Number(batchField.getValue() || 6),
+          auto_batch: autoBatchSwitch.getValue(),
           save_every: Number(saveEveryField.getValue() || 20),
           auto_stop: autoStopSwitch.getValue(),
           auto_stop_patience: Number(autoStopPatienceField.getValue() || 50),

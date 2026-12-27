@@ -142,3 +142,10 @@ discriminatore per il doppio. Il log mostra `RVC_OVERTRAIN` e `RVC_AUTOSTOP`; il
 finale è il migliore, poi il confronto checkpoint sceglie in base all'ascolto.
 «Continua training» azzera il conteggio e conserva l'ultimo checkpoint. I pesi base sono
 inclusi nel setup v2 48 kHz; per i nuovi training sono supportati solo v2 a 48 kHz. Vedi [COMPONENTS.md](COMPONENTS.md).
+
+## Batch automatico
+
+Attivo di default: il batch viene scelto dalla VRAM e dal preset (8 GB = 8/6/4 per
+Veloce/Bilanciato/Qualità; meno VRAM scende, più VRAM sale fino a un tetto). Prima del
+training il motore RVC viene scaricato per liberare memoria. Disattiva l'interruttore per
+inserire un valore manuale.

@@ -44,14 +44,14 @@
 }
 
 .btn-primary {
-  background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent-2) 55%, var(--accent)));
+  background: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
   color: var(--accent-contrast);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(160deg, var(--accent-strong), var(--accent-2));
+  background: var(--accent-hover);
   border-color: var(--accent-strong);
 }
 
@@ -146,7 +146,7 @@
   min-width: 0;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 82%, var(--bg)));
+  background: var(--surface);
   box-shadow: var(--shadow-1);
   overflow: hidden;
 }
@@ -259,13 +259,13 @@
 }
 
 .progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   border-radius: var(--radius-pill);
   transition: width var(--normal) var(--ease);
 }
 
 .progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   border-radius: var(--radius-pill);
 }
 
@@ -506,14 +506,14 @@
   height: 18px;
   margin-top: -7px;
   border-radius: 50%;
-  background: linear-gradient(160deg, var(--accent-strong), var(--accent));
+  background: var(--accent-strong);
   border: 2px solid var(--bg-elevated);
   box-shadow: 0 0 0 3px var(--accent-soft);
   transition: transform var(--fast) var(--ease);
 }
 
 .range:active::-webkit-slider-thumb {
-  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .range::-moz-range-track {

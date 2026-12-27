@@ -180,6 +180,16 @@ if errorlevel 1 (
     goto fail
 )
 
+if not defined RVC_SKIP_TTS (
+    echo.
+    echo Installazione TTS Qwen nel runtime unico ^(torch 2.2.2 + qwen-tts^)...
+    "%PY%" -B "%ROOT%\tools\install_tts_runtime.py"
+    if errorlevel 1 (
+        echo.
+        echo TTS Qwen non installato. RVC funziona comunque; rilancia setup.bat con connessione attiva.
+    )
+)
+
 "%PY%" -B -m app --doctor
 if errorlevel 1 (
     echo.
