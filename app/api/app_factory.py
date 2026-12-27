@@ -26,6 +26,7 @@ from .routes import (
     locales,
     models,
     monitor,
+    storage,
     system,
     training,
 )
@@ -104,6 +105,7 @@ def create_app(
         android,
         training,
         components,
+        storage,
         locales,
     ):
         app.include_router(module.router)

@@ -18,6 +18,7 @@ rem    RVC_TRAINING_PACK      zip locale dei pesi base training (v2 48k)
 rem ==========================================================================
 set "ROOT=%CD%"
 set "PY=%ROOT%\runtime\python.exe"
+if not exist "%ROOT%\.tmp\setup" mkdir "%ROOT%\.tmp\setup" >nul 2>&1
 
 if exist "%PY%" goto verify
 
@@ -63,7 +64,7 @@ if not "%RUNTIME_SIZE_MB%"=="0" if not "%RUNTIME_SIZE_MB%"=="" echo Dimensione a
 echo.
 if not "%RUNTIME_PARTS%"=="1" goto download_parts
 
-set "ARCHIVE=%TEMP%\rvc-runtime-%RANDOM%-%RANDOM%.zip"
+set "ARCHIVE=%ROOT%\.tmp\setup\rvc-runtime-%RANDOM%-%RANDOM%.zip"
 if exist "%ARCHIVE%" del /f /q "%ARCHIVE%" >nul 2>&1
 echo Download in corso (puo' richiedere diversi minuti)...
 where curl.exe >nul 2>nul
@@ -85,9 +86,9 @@ goto extract_archive
 
 :download_parts
 echo Download di %RUNTIME_PARTS% parti (limite GitHub per asset)...
-set "PARTDIR=%TEMP%\rvc-runtime-parts-%RANDOM%-%RANDOM%"
+set "PARTDIR=%ROOT%\.tmp\setup\rvc-runtime-parts-%RANDOM%-%RANDOM%"
 mkdir "%PARTDIR%" >nul 2>&1
-set "ARCHIVE=%TEMP%\rvc-runtime-full-%RANDOM%-%RANDOM%.zip"
+set "ARCHIVE=%ROOT%\.tmp\setup\rvc-runtime-full-%RANDOM%-%RANDOM%.zip"
 for /l %%i in (1,1,%RUNTIME_PARTS%) do (
     set "IDX=00%%i"
     set "IDX=!IDX:~-3!"
@@ -157,6 +158,7 @@ if not exist "%PY%" (
     goto fail
 )
 if not defined RVC_RUNTIME_ZIP del /f /q "%ARCHIVE%" >nul 2>&1
+rmdir /s /q "%ROOT%\.tmp\setup" >nul 2>&1
 
 :verify
 echo.

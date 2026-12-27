@@ -124,6 +124,15 @@ class TrainingService:
                         pass
         return total
 
+    def terminal_cache_bytes(self) -> int:
+        with self._lock:
+            jobs = [dict(self._jobs[job_id]) for job_id in self._order if job_id in self._jobs]
+        total = 0
+        for job in jobs:
+            if job.get("status") in ("completed", "failed", "canceled"):
+                total += self._size_of(self._cache_paths(job))
+        return total
+
     def cache_bytes(self) -> int:
         with self._lock:
             jobs = [dict(self._jobs[job_id]) for job_id in self._order if job_id in self._jobs]
@@ -480,10 +489,11 @@ class TrainingService:
             "overtrain_reset": bool(overrides.get("overtrain_reset", False)),
             "device": "cpu" if overrides.get("device") == "cpu" else "cuda",
         }
-        if merged["sample_rate"] not in (32000, 40000, 48000):
-            raise TrainingError("Sample rate non valido", "training_settings_invalid")
-        if merged["version"] not in ("v1", "v2"):
-            raise TrainingError("Versione non valida", "training_settings_invalid")
+        if merged["sample_rate"] != 48000 or merged["version"] != "v2":
+            raise TrainingError(
+                "Per i nuovi training sono supportati solo modelli v2 a 48 kHz",
+                "training_settings_invalid",
+            )
         if merged["epochs"] < 10 or merged["epochs"] > 2000:
             raise TrainingError("Epoche fuori intervallo (10-2000)", "training_settings_invalid")
         if merged["batch_size"] < 1 or merged["batch_size"] > 64:

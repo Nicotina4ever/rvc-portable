@@ -17,17 +17,11 @@ USER_AGENT = "RVC-Portable/training"
 
 COMPONENT_BY_FAMILY = {
     ("pretrained_v2", 48000): "training-pretrained-v2-48k",
-    ("pretrained_v2", 32000): "training-pretrained-v2-32k",
-    ("pretrained", 48000): "training-pretrained-v1-48k",
-    ("pretrained", 40000): "training-pretrained-v1-40k",
-    ("pretrained", 32000): "training-pretrained-v1-32k",
 }
 
 
 def component_for(sample_rate: int, version: str) -> str:
     family = pretrained_family(version, sample_rate)
-    if family == "pretrained_v2" and int(sample_rate) == 40000:
-        family = "pretrained"
     return COMPONENT_BY_FAMILY.get((family, int(sample_rate)), "")
 
 Progress = Callable[[str], None]
@@ -84,7 +78,7 @@ def pretrained_filenames(sample_rate: int, f0: bool) -> Dict[str, str]:
 
 def assets_dir(paths, settings) -> str:
     configured = str(getattr(settings.training, "assets_dir", "") or "").strip()
-    return configured or os.path.join(paths.training_dir, "assets")
+    return configured or os.path.join(paths.models_cache_dir, "training")
 
 
 def pretrained_dirs(paths, settings, family: str) -> List[str]:

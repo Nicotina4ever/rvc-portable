@@ -158,21 +158,14 @@ export const trainingView = {
       label: t("training.sampleRate"),
       value: "48000",
       info: t("training.info.sampleRate"),
-      options: [
-        { value: "48000", label: "48 kHz" },
-        { value: "40000", label: "40 kHz" },
-        { value: "32000", label: "32 kHz" },
-      ],
+      options: [{ value: "48000", label: "48 kHz" }],
     });
     const versionSelect = selectField({
       id: "train-version",
       label: t("training.version"),
       value: "v2",
       info: t("training.info.version"),
-      options: [
-        { value: "v2", label: "v2" },
-        { value: "v1", label: "v1" },
-      ],
+      options: [{ value: "v2", label: "v2" }],
     });
     const f0Switch = switchField({
       id: "train-f0",
@@ -242,7 +235,6 @@ export const trainingView = {
     );
     settingsCard.body.append(
       presetSelect.el,
-      div("field-grid", sampleRateSelect.el, versionSelect.el),
       f0Switch.el,
       f0MethodSelect.el,
       advanced
@@ -630,8 +622,8 @@ export const trainingView = {
           components = [];
         }
         if (capabilities && capabilities.defaults) {
-          sampleRateSelect.setValue(String(capabilities.defaults.sample_rate || 48000));
-          versionSelect.setValue(String(capabilities.defaults.version || "v2"));
+          sampleRateSelect.setValue("48000");
+          versionSelect.setValue("v2");
           f0Switch.setValue(Boolean(capabilities.defaults.f0));
           f0MethodSelect.setValue(String(capabilities.defaults.f0_method || "rmvpe"));
         }

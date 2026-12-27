@@ -141,4 +141,4 @@ generatore non migliora di 0,004 per `auto_stop_patience` epoche (default 50) o 
 discriminatore per il doppio. Il log mostra `RVC_OVERTRAIN` e `RVC_AUTOSTOP`; il modello
 finale è il migliore, poi il confronto checkpoint sceglie in base all'ascolto.
 «Continua training» azzera il conteggio e conserva l'ultimo checkpoint. I pesi base sono
-inclusi nel setup v2 48 kHz; vedi [COMPONENTS.md](COMPONENTS.md).
+inclusi nel setup v2 48 kHz; per i nuovi training sono supportati solo v2 a 48 kHz. Vedi [COMPONENTS.md](COMPONENTS.md).

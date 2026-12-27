@@ -7,7 +7,7 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 
 | Componente | Versione | Release |
 |---|---|---|
-| RVC Portable (PC) | **3.4.0** | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.0> |
+| RVC Portable (PC) | **3.4.1** | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.1> |
 | Runtime Windows | 3.0.0 (invariato) | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/runtime-v3.0.0> |
 | RVC-Droid (Android) | **4.0** | <https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.0> |
 | Motore | rvc-python 0.1.5 + fairseq 0.12.2 + torch 2.0.0+cu118 | — |
@@ -102,7 +102,11 @@ Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,
 ## Fase 1 del piano (27/12/2026)
 
 - **Pesi training inclusi**: `setup.bat` scarica e verifica il pacchetto v2 48 kHz
-  (`training-v1.0`); gli altri campionamenti sono scaricabili dalla sezione Addestramento.
+  (`training-v1.0`). Per l'addestramento nuovo sono supportati solo **v2 a 48 kHz**;
+  i pacchetti v1/32k/40k sono stati rimossi dal catalogo.
+- **Tutto nella cartella del progetto**: modelli e download in `models/`, temporanei di
+  `setup.bat` in `.tmp/setup`, niente cache di sistema. Impostazioni → **Spazio e manutenzione**
+  mostra lo spazio liberabile e pulisce temporanei, cache download e job chiusi.
 - **Auto-stop overtraining**: patience 50 (preset 20/50/60), salvataggio del miglior
   generatore, selezione checkpoint e log nel job. `Continua training` azzera il conteggio.
 - **Scheda modello** `Modelli/<nome>.meta.json` con dataset, campione voce e parametri.
@@ -123,5 +127,5 @@ Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,
   auto-scroll, confronto checkpoint e fine-tune con backup.
 - **Un solo training alla volta**: il backend risponde `409 training_busy`; i job annullati
   possono essere eliminati dalla lista.
-- **Release**: [PC 3.4.0](https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.0) ·
+- **Release**: [PC 3.4.1](https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.1) ·
   [Android 4.0](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.0).

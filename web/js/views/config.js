@@ -8,6 +8,7 @@ import { card, btn, badge, emptyState, kvRow } from "../components/ui.js";
 import { textField, pathField, rangeField, selectField } from "../components/fields.js";
 import { toast } from "../components/toast.js";
 import { downloadBlob } from "../core/dom.js";
+import { confirmModal } from "../components/modal.js";
 
 const METHODS = [
   { value: "rmvpe", label: "RMVPE" },
@@ -59,8 +60,9 @@ export const configView = {
     const bannerHost = div("banner-host");
     const warningsHost = div("warnings-host");
     const formHost = div("config-form");
+    const storageHost = div("config-storage");
 
-    root.append(header, importInput, bannerHost, warningsHost, formHost);
+    root.append(header, importInput, bannerHost, warningsHost, formHost, storageHost);
 
     function setDirty(next) {
       dirty = Boolean(next);
@@ -373,6 +375,79 @@ export const configView = {
       preservedDirty = false;
     }
 
+
+    function formatStorage(bytes) {
+      const mb = Number(bytes || 0) / 1048576;
+      if (mb >= 1024) return (mb / 1024).toFixed(2) + " GB";
+      return mb.toFixed(mb >= 10 ? 0 : 1) + " MB";
+    }
+
+    async function renderStorage() {
+      clear(storageHost);
+      let data = null;
+      try {
+        data = await endpoints.storage();
+      } catch (err) {
+        storageHost.appendChild(card({ title: t("storage.title"), children: [h("p", { class: "field-hint", text: t("storage.unavailable") })] }));
+        return;
+      }
+      const rows = h("ul", { class: "storage-list" });
+      (data.items || []).forEach((item) => {
+        const row = h(
+          "li",
+          { class: "storage-row" },
+          div(
+            "storage-main",
+            h("span", { class: "storage-name", text: item.title }),
+            h("span", { class: "storage-size", text: formatStorage(item.bytes) }),
+            h("p", { class: "field-hint", text: item.description })
+          ),
+          item.safe && Number(item.bytes || 0) > 0
+            ? btn(t("storage.cleanOne"), {
+                variant: "ghost",
+                onClick: async () => {
+                  try {
+                    const result = await endpoints.storageClean([item.id]);
+                    toast.success(t("storage.cleaned", { mb: formatStorage(result.freed_bytes) }));
+                    await renderStorage();
+                  } catch (err) {
+                    toast.error(err);
+                  }
+                },
+              })
+            : null
+        );
+        rows.appendChild(row);
+      });
+      const safeTotal = (data.items || []).filter((item) => item.safe).reduce((sum, item) => sum + Number(item.bytes || 0), 0);
+      const optimize = btn(t("storage.optimize"), {
+        variant: "secondary",
+        iconName: "trash",
+        disabled: safeTotal <= 0,
+        onClick: async () => {
+          const ok = await confirmModal({
+            title: t("storage.optimizeTitle"),
+            message: t("storage.optimizeConfirm", { size: formatStorage(safeTotal) }),
+            confirmLabel: t("storage.optimize"),
+          });
+          if (!ok) return;
+          try {
+            const result = await endpoints.storageClean(null);
+            toast.success(t("storage.cleaned", { mb: formatStorage(result.freed_bytes) }));
+            await renderStorage();
+          } catch (err) {
+            toast.error(err);
+          }
+        },
+      });
+      const content = [
+        div("status-row", h("span", { class: "storage-total", text: t("storage.total", { size: formatStorage(data.total_bytes) }) }), data.disk_free_gb != null ? badge(t("storage.free", { gb: data.disk_free_gb }), "neutral") : null),
+        h("p", { class: "field-hint", text: t("storage.where", { dir: data.models_dir || "models" }) }),
+        rows,
+      ];
+      storageHost.appendChild(card({ title: t("storage.title"), children: [div("storage-body", ...content), div("button-row", optimize)] }));
+    }
+
     function renderEmpty(error) {
       clear(formHost);
       formHost.appendChild(
@@ -487,6 +562,8 @@ export const configView = {
         renderBanner();
       }
     });
+
+    renderStorage();
 
     if (state.settings) {
       buildForm();

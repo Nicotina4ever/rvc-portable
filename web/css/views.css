@@ -1490,3 +1490,13 @@
   margin-top: 6px;
   max-width: 160px;
 }
+
+/* storage / componenti */
+.component-list, .storage-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.component-row, .storage-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.component-main, .storage-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 260px; }
+.component-name, .storage-name { color: var(--text); font-weight: 600; }
+.storage-size { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.storage-row .field-hint { flex-basis: 100%; margin: 0; }
+.storage-total { color: var(--text); font-weight: 600; }
+.config-storage { margin-top: var(--space-4); }

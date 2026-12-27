@@ -12,6 +12,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
   non pubblica piu' Python 3.9 e il setup falliva.
 
+## [3.4.1] — 2026-12-27
+
+Tutto nella cartella del progetto; solo il training v2 48 kHz.
+
+### Modificato
+
+- Modelli e download in `models/` (training in `models/training/`), archivi temporanei in
+  `models/.downloads/`, temporanei di `setup.bat` in `.tmp/setup/`; niente cache di sistema.
+- Catalogo e UI training limitati a **v2 48 kHz**: rimossi i pacchetti v1/32k/40k e la scelta
+  di campionamento/versione.
+- Nuovo pannello **Spazio e manutenzione** in Configurazione: spazio liberabile, pulizia
+  temporanei, cache download e cache job chiusi; i modelli restano protetti.
+
 ## [3.4.0] — 2026-12-27
 
 Pesi di training inclusi, auto-stop e identità visiva del logo.

@@ -111,6 +111,8 @@ class AppPaths:
             self.logs_dir,
             self.cache_dir,
             self.browser_profile_dir,
+            self.tmp_dir,
+            os.path.join(self.models_cache_dir, ".downloads"),
         ):
             os.makedirs(path, exist_ok=True)
 
@@ -141,6 +143,16 @@ class AppPaths:
     @property
     def training_dir(self) -> str:
         return os.path.join(self.data_dir, "training")
+
+    @property
+    def models_cache_dir(self) -> str:
+        """Modelli e componenti scaricati, dentro la cartella di installazione."""
+        return os.path.join(self.app_root, "models")
+
+    @property
+    def tmp_dir(self) -> str:
+        """Temporanei dell'app, dentro la cartella di installazione."""
+        return os.path.join(self.data_dir, "tmp")
 
     @property
     def session_path(self) -> str:
@@ -236,7 +248,9 @@ class AppPaths:
             "config_path": self.config_path,
             "logs_dir": self.logs_dir,
             "cache_dir": self.cache_dir,
+            "tmp_dir": self.tmp_dir,
             "models_dir": self.models_dir,
+            "models_cache_dir": self.models_cache_dir,
             "runtime_python": self.runtime_python,
             "platform": sys.platform,
         }

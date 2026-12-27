@@ -17,6 +17,7 @@ bin/ffprobe*
 
 # Modelli e distribuzioni storiche: non vanno mai committati
 Modelli/
+models/
 Progetto/
 *.pth
 *.index

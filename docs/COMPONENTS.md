@@ -7,12 +7,11 @@ ogni voce dichiara versione, famiglia, licenza, file, URL, dimensione e SHA-256.
 
 | Componente | Contenuto | Installazione |
 |---|---|---|
-| `training-pretrained-v2-48k` | `f0G48k.pth`, `f0D48k.pth`, `G48k.pth`, `D48k.pth` | **incluso**: lo scarica `setup.bat`; incorpora il necessario per addestrare a 48 kHz v2 con o senza F0 |
-| `training-pretrained-v2-32k` | stessi file a 32 kHz v2 | su richiesta |
-| `training-pretrained-v1-32k`, `-40k`, `-48k` | famiglia `pretrained` v1 | su richiesta |
+| `training-pretrained-v2-48k` | `f0G48k.pth`, `f0D48k.pth`, `G48k.pth`, `D48k.pth` | **incluso**: lo scarica `setup.bat`; unico pacchetto, per addestrare v2 a 48 kHz con o senza F0 |
 
-I file stanno in `data/training/assets/<famiglia>/`, con un marcatore in
-`data/training/assets/.components/`. Il download verifica dimensione e SHA-256; un file
+I file stanno in `models/training/<famiglia>/`, con un marcatore in
+`models/.components/`. Archivi e file parziali in `models/.downloads/`; temporanei dell'app in
+`data/tmp/` e di `setup.bat` in `.tmp/setup/` (tutto dentro la cartella di installazione). Il download verifica dimensione e SHA-256; un file
 corrotto non viene mai spostato nella cartella finale.
 
 `setup.bat` installa il pacchetto predefinito; per un archivio locale:
@@ -41,3 +40,9 @@ spazio dei file elencati nel marcatore e non tocca i modelli in `Modelli/`.
 I pesi derivano da RVC1006Nvidia (MIT). Prima di pubblicare un pacchetto verificare la
 fonte upstream e mantenere le attribuzioni. Il codice applicativo resta nei sorgenti;
 runtime e modelli TTS saranno componenti separati nelle fasi successive.
+
+## Spazio e manutenzione
+
+In Configurazione il pannello **Spazio e manutenzione** elenca temporanei, cache download e cache
+dei job chiusi con la dimensione e il pulsante di pulizia. I modelli in `models/` e i modelli RVC
+in `Modelli/` non vengono toccati. I download riusciti eliminano l'archivio temporaneo.

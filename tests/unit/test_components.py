@@ -54,15 +54,15 @@ def _component(base, family="pretrained_v2", archive=False):
 
 def test_assets_mapping_is_portable():
     assert assets.component_for(48000, "v2") == "training-pretrained-v2-48k"
-    assert assets.component_for(32000, "v2") == "training-pretrained-v2-32k"
-    assert assets.component_for(40000, "v2") == "training-pretrained-v1-40k"
-    assert assets.component_for(48000, "v1") == "training-pretrained-v1-48k"
+    assert assets.component_for(32000, "v2") == ""
+    assert assets.component_for(40000, "v2") == ""
+    assert assets.component_for(48000, "v1") == ""
     source = open(assets.__file__, encoding="utf-8").read()
     assert "D:\\\\AI" not in source and "K:\\\\AI" not in source
 
 
 def test_files_mode_installs_and_removes(paths, monkeypatch):
-    comp, data = _component(paths.training_dir)
+    comp, data = _component(paths.models_cache_dir)
     service = _service(paths, comp)
 
     def fake_download(component_id, url, destination, sha, size, progress, mirrors=None):
@@ -72,7 +72,7 @@ def test_files_mode_installs_and_removes(paths, monkeypatch):
     monkeypatch.setattr(service, "_download_file", fake_download)
     status = service.ensure_sync(comp["id"], timeout=5)
     assert status["installed"] and status["status"] == "installed"
-    target = os.path.join(paths.training_dir, "assets", "pretrained_v2", "f0G48k.pth")
+    target = os.path.join(paths.models_cache_dir, "training", "pretrained_v2", "f0G48k.pth")
     assert os.path.isfile(target)
     removed = service.remove(comp["id"])
     assert removable_count(removed) == 1
@@ -84,7 +84,7 @@ def removable_count(result):
 
 
 def test_archive_mode_with_safe_zip(paths, monkeypatch):
-    comp, data = _component(paths.training_dir, archive=True)
+    comp, data = _component(paths.models_cache_dir, archive=True)
     service = _service(paths, comp)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -97,11 +97,11 @@ def test_archive_mode_with_safe_zip(paths, monkeypatch):
     monkeypatch.setattr(service, "_download_file", fake_download)
     status = service.ensure_sync(comp["id"], timeout=5)
     assert status["installed"]
-    assert os.path.isfile(os.path.join(paths.training_dir, "assets", "pretrained_v2", "f0G48k.pth"))
+    assert os.path.isfile(os.path.join(paths.models_cache_dir, "training", "pretrained_v2", "f0G48k.pth"))
 
 
 def test_hash_mismatch_is_rejected(paths, monkeypatch):
-    comp, data = _component(paths.training_dir)
+    comp, data = _component(paths.models_cache_dir)
     comp["files"][0]["sha256"] = "f" * 64
     service = _service(paths, comp)
     service._set_task(comp["id"], state="downloading", progress=0.0, error="", downloaded=0)
@@ -114,7 +114,7 @@ def test_hash_mismatch_is_rejected(paths, monkeypatch):
 
 
 def test_remove_refuses_when_busy(paths, monkeypatch):
-    comp, _ = _component(paths.training_dir)
+    comp, _ = _component(paths.models_cache_dir)
     service = _service(paths, comp)
     service.busy_check = lambda: True
     with pytest.raises(ComponentError) as exc:

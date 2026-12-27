@@ -39,6 +39,7 @@ CANDIDATES = [
 
 PROTECTED = [
     "Modelli",
+    "models",
     "Progetto",
     "runtime",
     "Reaper/portable",
@@ -104,7 +105,7 @@ def scan() -> list:
 
 def report() -> None:
     print("Spazio per cartella (solo quelle pesanti):")
-    for name in ("runtime", "Modelli", "dist", "data", "Reaper", "da_eliminare", ".dev"):
+    for name in ("runtime", "Modelli", "models", "dist", "data", "Reaper", "da_eliminare", ".dev"):
         path = os.path.join(ROOT, name)
         if os.path.exists(path):
             print("  %-14s %s" % (name, _human(_size(path))))

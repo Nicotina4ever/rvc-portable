@@ -70,8 +70,8 @@ class ComponentService:
         self.busy_check = busy_check
         self.catalog_path = CATALOG_PATH
         self.catalog = load_catalog(self.catalog_path)
-        self.assets_root = os.path.join(paths.training_dir, "assets")
-        self.downloads_root = os.path.join(paths.data_dir, "downloads")
+        self.assets_root = paths.models_cache_dir
+        self.downloads_root = os.path.join(self.assets_root, ".downloads")
         self.markers_root = os.path.join(self.assets_root, ".components")
         self._lock = threading.RLock()
         self._tasks: Dict[str, Dict[str, Any]] = {}
@@ -118,7 +118,8 @@ class ComponentService:
         family = str(component.get("family") or "")
         for item in component.get("files") or []:
             info = dict(item)
-            info.setdefault("relative_path", "/".join(part for part in (family, info.get("name")) if part))
+            prefix = "training" if component.get("kind") == "training-assets" else str(component.get("install_subdir") or "")
+            info.setdefault("relative_path", "/".join(part for part in (prefix, family, info.get("name")) if part))
             files.append(info)
         return files
 
@@ -340,6 +341,7 @@ class ComponentService:
         marker_files: List[Dict[str, Any]] = []
         staging = os.path.join(self.assets_root, ".staging", component_id + "-" + uuid.uuid4().hex[:8])
         try:
+            archive_remove = ""
             if archive:
                 # Archivio unico (pacchetto incluso nell'installer).
                 archive_url = str(archive.get("url") or "")
@@ -355,6 +357,7 @@ class ComponentService:
                     if not archive_url:
                         raise ComponentError("URL archivio mancante nel catalogo", "component_catalog_invalid")
                     archive_path = os.path.join(self.downloads_root, os.path.basename(archive_url))
+                    archive_remove = archive_path
                     self._download_file(
                         component_id,
                         archive_url,
@@ -418,6 +421,12 @@ class ComponentService:
                         "sha256": str(item.get("sha256") or ""),
                         "size": int(os.path.getsize(target)),
                     })
+            if archive_remove:
+                try:
+                    if os.path.isfile(archive_remove):
+                        os.remove(archive_remove)
+                except OSError:
+                    pass
             marker = {
                 "component_id": component_id,
                 "version": str(component.get("version") or ""),
