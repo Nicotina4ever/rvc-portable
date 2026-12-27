@@ -826,6 +826,7 @@
   "tts.noProjectHint": "Create a project with the text above.",
   "tts.noProjects": "No projects",
   "tts.noTakes": "no takes yet",
+  "tts.notAvailable": "Not available in this version",
   "tts.open": "Open",
   "tts.pause": "Pause",
   "tts.pitch": "Pitch",

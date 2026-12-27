@@ -62,16 +62,18 @@ export const ttsView = {
             h("span", { class: "component-name", text: item.label }),
             h("span", { class: "field-hint", text: comp.size_bytes ? " · " + Math.round(comp.size_bytes / 1048576) + " MB" : "" }),
             busy ? badge(t("components.downloading") + " " + Math.round(comp.progress || 0) + "%", "info") : badge(t("components.missing"), "warn")),
-          btn(t("components.download"), {
-            variant: "secondary", disabled: busy,
-            onClick: async () => {
-              try {
-                await endpoints.componentDownload(item.component_id);
-                toast.info(t("components.downloadStarted"));
-                schedulePoll();
-              } catch (err) { toast.error(err); }
-            },
-          })
+          item.downloadable === false
+            ? badge(t("tts.notAvailable"), "info")
+            : btn(t("components.download"), {
+                variant: "secondary", disabled: busy,
+                onClick: async () => {
+                  try {
+                    await endpoints.componentDownload(item.component_id);
+                    toast.info(t("components.downloadStarted"));
+                    schedulePoll();
+                  } catch (err) { toast.error(err); }
+                },
+              })
         ));
       });
       const hw = runtime.hardware || {};

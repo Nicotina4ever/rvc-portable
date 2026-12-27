@@ -31,6 +31,7 @@ class EngineCapabilities:
     size_gb: float = 0.0
     profile: str = "A"
     profile_note: str = ""
+    downloadable: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -57,6 +58,7 @@ class EngineCapabilities:
             "size_gb": self.size_gb,
             "profile": self.profile,
             "profile_note": self.profile_note,
+            "downloadable": self.downloadable,
         }
 
 
@@ -127,6 +129,7 @@ class Qwen3TtsAdapter(TtsEngineAdapter):
             license_status="info", devices=["cuda"], min_vram_gb=3.5,
             recommended_vram_gb=6.0, size_gb=2.0, profile="A",
             profile_note="Solo profilo A; integrazione bloccata finché licenza/italiano/tag non sono verificati.",
+            downloadable=False,
         ),
     ]
 

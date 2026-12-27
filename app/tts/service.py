@@ -793,7 +793,7 @@ class TtsService:
             raise TtsError("Scrivi cosa vuoi realizzare", "tts_workflow_goal_missing")
         hw = detect_hardware()
         profile = str(hw.get("profile") or "B")
-        variants = capabilities_list("qwen3-tts")
+        variants = [item for item in capabilities_list("qwen3-tts") if item.get("downloadable", True)]
         allowed = {item["variant_id"]: item for item in variants}
         labels = {item["variant_id"]: item.get("label") or item["variant_id"] for item in variants}
         plan = None
@@ -809,7 +809,7 @@ class TtsService:
             elif any(w in low for w in ("descriv", "inventa una voce", "crea una voce", "voce nuova")):
                 plan = {"workflow": "voce_design", "engine": "qwen3-tts-1.7b-voicedesign", "reason": "La voce va creata da una descrizione.", "steps": ["Scarica VoiceDesign", "Descrivi la voce", "Salva il risultato"]}
             elif any(w in low for w in ("emozion", "risat", "sospir", "tag", "urlo")):
-                plan = {"workflow": "emozioni", "engine": "chatterbox-multilingual" if profile == "A" else "qwen3-tts-1.7b-customvoice", "reason": "Servono emozioni/tag sui chunk.", "steps": ["Scarica il motore se manca", "Scrivi i testi", "Genera i chunk emozionali"]}
+                plan = {"workflow": "emozioni", "engine": "qwen3-tts-1.7b-customvoice", "reason": "Servono istruzioni di stile/emozione sui chunk (Chatterbox non è ancora integrato).", "steps": ["Scarica il motore se manca", "Scrivi i testi", "Genera i chunk emozionali"]}
             elif any(w in low for w in ("clona", "mia voce", "clonare", "voce da un audio")):
                 plan = {"workflow": "cloni_voce", "engine": "qwen3-tts-1.7b-base", "reason": "Bisogna clonare una voce da un riferimento audio.", "steps": ["Carica un audio di riferimento", "Salvalo nel progetto", "Genera il testo"]}
             elif any(w in low for w in ("doppi", "tradu", "adatta")):

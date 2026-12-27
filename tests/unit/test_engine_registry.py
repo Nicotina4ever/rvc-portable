@@ -15,6 +15,7 @@ def test_registry_declares_license_device_and_hardware():
     assert "qwen3-tts-0.6b-base" not in items
     chatterbox = items["chatterbox-multilingual"]
     assert chatterbox["supports_inline_tags"] is True
+    assert chatterbox["downloadable"] is False
     assert chatterbox["license_status"] == "info"
 
 
