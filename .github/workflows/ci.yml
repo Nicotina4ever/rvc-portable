@@ -68,6 +68,10 @@ jobs:
           python-version: "3.12"
       - name: Valida IT/EN
         run: python tools/dev.py i18n
+      - name: Controllo copy anti-slop
+        run: python tools/check_copy.py
+      - name: Controllo palette e contrasto
+        run: python tools/check_ui.py
 
   hygiene:
     name: Igiene repository (GitHub)

@@ -20,6 +20,7 @@ if ROOT not in sys.path:
 
 from app import events  # noqa: E402
 from app.api.app_factory import create_app  # noqa: E402
+from app.components import ComponentService  # noqa: E402
 from app.core.engine import FakeEngine  # noqa: E402
 from app.core.jobs import JobQueue  # noqa: E402
 from app.core.watcher import Watcher  # noqa: E402
@@ -90,6 +91,7 @@ def watcher(manager, job_queue) -> Watcher:
 @pytest.fixture()
 def app(paths, manager, engine, job_queue, watcher):
     return create_app(
+        component_service=ComponentService(paths, manager.settings),
         paths=paths,
         settings_manager=manager,
         engine=engine,

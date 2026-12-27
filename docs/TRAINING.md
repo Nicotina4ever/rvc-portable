@@ -132,3 +132,13 @@ intermedi, cartella `eval/` e output temporanei. Restano il log e il modello fin
 
 Dopo la pulizia il job **non è più riprendibile** senza rifare il training: è il compromesso per
 tenere la cartella ordinata. L'operazione chiede conferma e mostra quanti MB ha liberato.
+
+## Auto-stop overtraining
+
+Default: attivo. Ogni epoca calcola la loss media di generatore e discriminatore; il modello
+migliore viene salvato in `logs/<exp>/best/G_best.pth`. Il training si ferma quando il
+generatore non migliora di 0,004 per `auto_stop_patience` epoche (default 50) o il
+discriminatore per il doppio. Il log mostra `RVC_OVERTRAIN` e `RVC_AUTOSTOP`; il modello
+finale è il migliore, poi il confronto checkpoint sceglie in base all'ascolto.
+«Continua training» azzera il conteggio e conserva l'ultimo checkpoint. I pesi base sono
+inclusi nel setup v2 48 kHz; vedi [COMPONENTS.md](COMPONENTS.md).

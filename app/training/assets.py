@@ -10,17 +10,25 @@
 from __future__ import annotations
 
 import os
-import urllib.error
-import urllib.request
 from importlib import util as importlib_util
 from typing import Any, Callable, Dict, List, Optional
 
-HF_BASE = "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main"
 USER_AGENT = "RVC-Portable/training"
-KNOWN_LOCAL_DIRS = (
-    r"D:\AI\RVC1006Nvidia\assets",
-    r"K:\AI\ultimate-rvc\models\rvc\pretraineds\hifi-gan",
-)
+
+COMPONENT_BY_FAMILY = {
+    ("pretrained_v2", 48000): "training-pretrained-v2-48k",
+    ("pretrained_v2", 32000): "training-pretrained-v2-32k",
+    ("pretrained", 48000): "training-pretrained-v1-48k",
+    ("pretrained", 40000): "training-pretrained-v1-40k",
+    ("pretrained", 32000): "training-pretrained-v1-32k",
+}
+
+
+def component_for(sample_rate: int, version: str) -> str:
+    family = pretrained_family(version, sample_rate)
+    if family == "pretrained_v2" and int(sample_rate) == 40000:
+        family = "pretrained"
+    return COMPONENT_BY_FAMILY.get((family, int(sample_rate)), "")
 
 Progress = Callable[[str], None]
 
@@ -88,9 +96,10 @@ def pretrained_dirs(paths, settings, family: str) -> List[str]:
     base = assets_dir(paths, settings)
     ordered.append(os.path.join(base, family))
     ordered.append(base)
-    for known in KNOWN_LOCAL_DIRS:
-        ordered.append(os.path.join(known, family))
-        ordered.append(known)
+    env_dir = os.environ.get("RVC_TRAINING_ASSETS_DIR", "").strip()
+    if env_dir:
+        ordered.append(env_dir)
+        ordered.append(os.path.join(env_dir, family))
     seen: List[str] = []
     for directory in ordered:
         if directory and directory not in seen:
@@ -120,28 +129,6 @@ def find_pretrained(paths, settings, sample_rate: int, f0: bool, version: str) -
     }
 
 
-def _download(url: str, destination: str, on_log: Optional[Progress] = None) -> None:
-    os.makedirs(os.path.dirname(destination), exist_ok=True)
-    partial = destination + ".part"
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    if on_log:
-        on_log("Download %s" % os.path.basename(destination))
-    with urllib.request.urlopen(request, timeout=60) as response, open(partial, "wb") as handle:
-        total = int(response.headers.get("Content-Length") or 0)
-        done = 0
-        while True:
-            chunk = response.read(1024 * 1024)
-            if not chunk:
-                break
-            handle.write(chunk)
-            done += len(chunk)
-            if on_log and total:
-                on_log(
-                    "%s: %d%%" % (os.path.basename(destination), int(done * 100 / total))
-                )
-    os.replace(partial, destination)
-
-
 def ensure_pretrained(
     paths,
     settings,
@@ -149,35 +136,31 @@ def ensure_pretrained(
     f0: bool,
     version: str,
     on_log: Optional[Progress] = None,
+    component_service=None,
 ) -> Dict[str, Any]:
-    """Restituisce i percorsi G/D, scaricandoli se mancano e il download e' permesso."""
+    """Restituisce i percorsi G/D, scaricandoli tramite il catalogo componenti."""
     info = find_pretrained(paths, settings, sample_rate, f0, version)
     if info["complete"]:
         return info
-
     if not bool(getattr(settings.training, "auto_download_assets", True)):
         return info
 
-    target_dir = os.path.join(assets_dir(paths, settings), info["family"])
-    for key, filename in info["filenames"].items():
-        if key in info["found"]:
-            continue
-        url = "%s/%s/%s" % (HF_BASE, info["family"], filename)
-        destination = os.path.join(target_dir, filename)
-        try:
-            _download(url, destination, on_log=on_log)
-            info["found"][key] = destination
-        except (urllib.error.URLError, OSError, TimeoutError) as exc:
-            if on_log:
-                on_log("Download fallito per %s: %s" % (filename, exc))
-            continue
-    info["missing"] = [
-        filename
-        for key, filename in info["filenames"].items()
-        if key not in info["found"]
-    ]
-    info["complete"] = not info["missing"]
-    return info
+    component_id = component_for(sample_rate, version)
+    if not component_id:
+        info["download_error"] = "Nessun componente per %s %s" % (version, sample_rate)
+        return info
+    try:
+        from ..components import ComponentService
+
+        service = component_service or ComponentService(paths, settings)
+        service.ensure_sync(component_id)
+    except Exception as exc:
+        if on_log:
+            on_log("Impossibile scaricare i pesi %s: %s" % (component_id, exc))
+        info["download_error"] = str(exc)
+    refreshed = find_pretrained(paths, settings, sample_rate, f0, version)
+    refreshed["component_id"] = component_id
+    return refreshed
 
 
 def assets_status(paths, settings, sample_rate: int, f0: bool, version: str) -> Dict[str, Any]:
@@ -197,6 +180,7 @@ def assets_status(paths, settings, sample_rate: int, f0: bool, version: str) -> 
         "hubert": hubert,
         "rmvpe": rmvpe,
         "pretrained": pretrained,
+        "component_id": component_for(sample_rate, version),
         "issues": issues,
         "ready": not issues,
     }

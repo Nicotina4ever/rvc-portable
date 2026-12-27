@@ -18,6 +18,7 @@ from .errors import install_error_handlers
 from .routes import (
     android,
     cloud,
+    components,
     events,
     files,
     hardware,
@@ -49,6 +50,7 @@ def create_app(
     started_at: Optional[float] = None,
     allow_lan: bool = False,
     training_service: Any = None,
+    component_service: Any = None,
 ) -> FastAPI:
     app = FastAPI(
         title="RVC Portable API",
@@ -71,6 +73,7 @@ def create_app(
     app.state.bus = bus or EventBus()
     app.state.shutdown_callback = None
     app.state.training_service = training_service
+    app.state.component_service = component_service
 
     app.add_middleware(
         LocalSecurityMiddleware,
@@ -100,6 +103,7 @@ def create_app(
         cloud,
         android,
         training,
+        components,
         locales,
     ):
         app.include_router(module.router)

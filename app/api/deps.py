@@ -37,6 +37,10 @@ def bus(request: Request) -> EventBus:
     return request.app.state.bus
 
 
+def component_service(request: Request) -> Any:
+    return request.app.state.component_service
+
+
 def token(request: Request) -> str:
     return request.app.state.token
 

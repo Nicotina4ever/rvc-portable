@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import warnings
@@ -94,6 +95,85 @@ from train.mel_processing import mel_spectrogram_torch, spec_to_mel_torch
 from train.process_ckpt import savee
 
 global_step = 0
+
+from app.training.early_stop import OvertrainTracker
+
+_overtrain_tracker = None
+_auto_stop_enabled = False
+_auto_stop_fired = False
+_overtrain_state_path = ""
+_overtrain_best_path = ""
+_autostop_path = ""
+_overtrain_reset = False
+
+
+def _atomic_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
+    os.replace(tmp, path)
+
+
+def _append_metric(payload):
+    target = os.environ.get("RVC_TRAIN_METRICS", "")
+    if not target:
+        return
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n")
+    except OSError:
+        pass
+
+
+def _setup_overtrain(hps, resume_epoch=1):
+    global _overtrain_tracker, _auto_stop_enabled, _auto_stop_fired
+    global _overtrain_state_path, _overtrain_best_path, _autostop_path, _overtrain_reset
+    train_cfg = hps.train
+    _overtrain_reset = str(getattr(train_cfg, "overtrain_reset", "0")).lower() in ("1", "true", "yes")
+    _auto_stop_enabled = str(getattr(train_cfg, "auto_stop", "0")).lower() in ("1", "true", "yes")
+    patience = max(1, int(getattr(train_cfg, "auto_stop_patience", 50)))
+    min_delta = max(0.0, float(getattr(train_cfg, "auto_stop_min_delta", 0.004)))
+    _overtrain_state_path = os.path.join(hps.model_dir, "overtrain_state.json")
+    _overtrain_best_path = os.path.join(hps.model_dir, "best", "G_best.pth")
+    _autostop_path = os.path.join(hps.model_dir, "autostop.json")
+    _auto_stop_fired = False
+    tracker = None
+    if not _overtrain_reset and int(resume_epoch) > 1 and os.path.isfile(_overtrain_state_path):
+        try:
+            with open(_overtrain_state_path, "r", encoding="utf-8") as handle:
+                tracker = OvertrainTracker.from_dict(json.load(handle))
+        except (OSError, ValueError):
+            tracker = None
+    if tracker is None:
+        tracker = OvertrainTracker(patience=patience, min_delta=min_delta)
+        if _overtrain_reset:
+            for stale in (_overtrain_state_path, _overtrain_best_path, _autostop_path):
+                try:
+                    if os.path.isfile(stale):
+                        os.remove(stale)
+                except OSError:
+                    pass
+    else:
+        tracker.patience = patience
+        tracker.min_delta = min_delta
+    _overtrain_tracker = tracker
+    logger.info(
+        "RVC_OVERTRAIN_SETUP enabled=%s patience=%d min_delta=%.4f reset=%s resume_epoch=%d",
+        _auto_stop_enabled, patience, min_delta, _overtrain_reset, resume_epoch,
+    )
+
+
+def _save_best_state(net_g):
+    if not _overtrain_best_path:
+        return
+    os.makedirs(os.path.dirname(_overtrain_best_path), exist_ok=True)
+    state = net_g.module.state_dict() if hasattr(net_g, "module") else net_g.state_dict()
+    tmp = _overtrain_best_path + ".tmp"
+    torch.save(state, tmp)
+    os.replace(tmp, _overtrain_best_path)
 
 
 class EpochRecorder:
@@ -282,6 +362,8 @@ def run(rank, n_gpus, hps, logger, use_ddp):
 
     scaler = GradScaler(enabled=training_is_half)
 
+    _setup_overtrain(hps, epoch_str)
+
     cache = []
     for epoch in range(epoch_str, hps.train.epochs + 1):
         if rank == 0:
@@ -314,6 +396,8 @@ def run(rank, n_gpus, hps, logger, use_ddp):
             )
         scheduler_g.step()
         scheduler_d.step()
+        if _auto_stop_fired:
+            break
 
 
 def train_and_evaluate(
@@ -415,6 +499,9 @@ def train_and_evaluate(
 
     # Run steps
     epoch_recorder = EpochRecorder()
+    epoch_gen_sum = 0.0
+    epoch_disc_sum = 0.0
+    epoch_batches = 0
     for batch_idx, info in data_iterator:
         # Data
         ## Unpack
@@ -518,6 +605,12 @@ def train_and_evaluate(
         grad_norm_g = commons.clip_grad_value_(net_g.parameters(), None)
         scaler.step(optim_g)
         scaler.update()
+        try:
+            epoch_gen_sum += float(loss_gen_all.detach().float().item())
+            epoch_disc_sum += float(loss_disc.detach().float().item())
+            epoch_batches += 1
+        except Exception:
+            pass
 
         if rank == 0:
             if global_step % hps.train.log_interval == 0:
@@ -577,6 +670,62 @@ def train_and_evaluate(
         global_step += 1
     # /Run steps
 
+    auto_stopped_here = False
+    if rank == 0 and _auto_stop_enabled and epoch_batches > 0:
+        global _overtrain_tracker, _auto_stop_fired
+        try:
+            gen_loss_epoch = epoch_gen_sum / epoch_batches
+            disc_loss_epoch = epoch_disc_sum / epoch_batches
+            result = _overtrain_tracker.update(epoch, gen_loss_epoch, disc_loss_epoch)
+            if result["new_best_g"]:
+                _save_best_state(net_g)
+                logger.info(
+                    "RVC_BEST epoch=%d best_g=%.4f path=%s",
+                    epoch, result["best_g"], _overtrain_best_path,
+                )
+            _atomic_json(
+                _overtrain_state_path,
+                {"tracker": _overtrain_tracker.to_dict(), "updated_epoch": epoch},
+            )
+            logger.info(
+                "RVC_OVERTRAIN epoch=%d gen=%.4f disc=%.4f best_g=%.4f@%d best_d=%.4f@%d "
+                "streak_g=%d pause_g=%d streak_d=%d pause_d=%d",
+                epoch, gen_loss_epoch, disc_loss_epoch,
+                result["best_g"], result["best_g_epoch"], result["best_d"], result["best_d_epoch"],
+                result["streak_g"], result["remaining_g"], result["streak_d"], result["remaining_d"],
+            )
+            _append_metric({
+                "epoch": epoch,
+                "gen_loss": round(gen_loss_epoch, 6),
+                "disc_loss": round(disc_loss_epoch, 6),
+                "best_g": round(result["best_g"], 6),
+                "best_g_epoch": result["best_g_epoch"],
+                "best_d": round(result["best_d"], 6) if result["best_d"] != float("inf") else None,
+                "best_d_epoch": result["best_d_epoch"],
+                "stop": result["stop"],
+                "reason": result["reason"],
+                "auto_stop_enabled": True,
+            })
+            if result["stop"]:
+                auto_stopped_here = True
+                _auto_stop_fired = True
+                logger.info(
+                    "RVC_AUTOSTOP epoch=%d reason=%s best_epoch=%d best_g=%.4f patience=%d",
+                    epoch, result["reason"], result["best_g_epoch"], result["best_g"], _overtrain_tracker.patience,
+                )
+                _atomic_json(_autostop_path, {
+                    "epoch": epoch,
+                    "reason": result["reason"],
+                    "best_epoch": result["best_g_epoch"],
+                    "best_g": result["best_g"],
+                    "best_d": None if result["best_d"] == float("inf") else result["best_d"],
+                    "patience": _overtrain_tracker.patience,
+                    "min_delta": _overtrain_tracker.min_delta,
+                    "best_checkpoint": _overtrain_best_path,
+                })
+        except Exception as exc:
+            logger.info("RVC_OVERTRAIN_ERROR %s", exc)
+
     if epoch % hps.save_every_epoch == 0 and rank == 0:
         if hps.if_latest == 0:
             utils.save_checkpoint(
@@ -632,6 +781,22 @@ def train_and_evaluate(
 
     if rank == 0:
         logger.info("RVC_EPOCH %d" % epoch)
+    if auto_stopped_here and rank == 0:
+        try:
+            utils.save_checkpoint(net_g, optim_g, hps.train.learning_rate, epoch, os.path.join(hps.model_dir, "G_2333333.pth"))
+            utils.save_checkpoint(net_d, optim_d, hps.train.learning_rate, epoch, os.path.join(hps.model_dir, "D_2333333.pth"))
+        except Exception as exc:
+            logger.info("RVC_OVERTRAIN_ERROR checkpoint: %s", exc)
+        try:
+            best_state = torch.load(_overtrain_best_path, map_location="cpu")
+            logger.info(
+                i18n("正在保存最终检查点：%s") % savee(best_state, hps.sample_rate, hps.if_f0, hps.name, epoch, hps.version, hps)
+            )
+        except Exception as exc:
+            logger.info("RVC_OVERTRAIN_ERROR export: %s", exc)
+        logger.info("RVC_AUTOSTOP_EXPORTED epoch=%d", epoch)
+        sleep(1)
+        os._exit(0)
     if epoch >= hps.total_epoch and rank == 0:
         logger.info(i18n("训练已完成，正在保存最终模型"))
 

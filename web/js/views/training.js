@@ -61,6 +61,8 @@ export const trainingView = {
   async mount(root, ctx) {
     let unsub = null;
     let capabilities = null;
+    let components = [];
+    let componentPoll = null;
     let jobs = [];
     let report = null;
     let selectedJobId = null;
@@ -84,6 +86,15 @@ export const trainingView = {
 
     const capabilityCard = card({ title: t("training.capabilities"), className: "training-card" });
     const formCard = card({ title: t("training.dataset"), className: "training-card" });
+    const modeCard = card({ title: t("training.modeTitle"), className: "training-card" });
+    const modeNote = h("p", { class: "field-hint", text: t("training.modeHint") });
+    const modeButtons = div(
+      "button-row button-row-wrap",
+      btn(t("training.modeNew"), { variant: "secondary", onClick: () => sourceField.el.scrollIntoView({ behavior: "smooth", block: "center" }) }),
+      btn(t("training.modeContinue"), { variant: "secondary", onClick: () => jobsCard.el.scrollIntoView({ behavior: "smooth", block: "start" }) }),
+      btn(t("training.modeFinetune"), { variant: "secondary", onClick: () => finetuneField.el.scrollIntoView({ behavior: "smooth", block: "center" }) }),
+    );
+    modeCard.body.append(modeNote, modeButtons);
     const reportHost = div("training-report");
     const settingsCard = card({ title: t("training.settings"), className: "training-card" });
     const progressCard = card({ title: t("training.progress"), className: "training-card" });
@@ -100,7 +111,7 @@ export const trainingView = {
     jobsCard.body.appendChild(div("training-jobs-actions", cleanupAllButton));
     jobsCard.body.appendChild(jobsHost);
 
-    const layout = div("training-layout", capabilityCard, formCard, reportHost, settingsCard, progressCard, jobsCard);
+    const layout = div("training-layout", capabilityCard, modeCard, formCard, reportHost, settingsCard, progressCard, jobsCard);
     root.append(header, layout);
 
     /* ------------------------------------------------------------- campi */
@@ -197,6 +208,20 @@ export const trainingView = {
       hint: t("training.evaluateHint"),
       info: t("training.info.evaluate"),
     });
+    const autoStopSwitch = switchField({
+      id: "train-autostop",
+      label: t("training.autoStop"),
+      checked: true,
+      hint: t("training.autoStopHint"),
+      info: t("training.info.autoStop"),
+    });
+    const autoStopPatienceField = textField({
+      id: "train-autostop-patience",
+      label: t("training.autoStopPatience"),
+      value: "50",
+      type: "number",
+      info: t("training.info.autoStopPatience"),
+    });
     const finetuneField = pathField({
       id: "train-finetune",
       kind: "model",
@@ -211,6 +236,7 @@ export const trainingView = {
       { class: "training-advanced" },
       h("summary", { text: t("training.advanced") }),
       div("field-grid", epochsField.el, batchField.el, saveEveryField.el),
+      div("field-grid", autoStopSwitch.el, autoStopPatienceField.el),
       testSampleField.el,
       evaluateSwitch.el
     );
@@ -238,6 +264,7 @@ export const trainingView = {
       epochsField.setValue(preset.epochs);
       batchField.setValue(preset.batch_size);
       saveEveryField.setValue(preset.save_every);
+      if (preset.auto_stop_patience) autoStopPatienceField.setValue(preset.auto_stop_patience);
     }
 
     function assetsReady() {
@@ -300,6 +327,80 @@ export const trainingView = {
         capabilityCard.body.appendChild(
           h("p", { class: "field-hint", text: t("training.gpuHint") })
         );
+      }
+      if (components.length) {
+        const list = h("ul", { class: "component-list" });
+        components.forEach((item) => {
+          const installed = item.status === "installed";
+          const downloading = item.status === "downloading";
+          const row = h(
+            "li",
+            { class: "component-row" },
+            div(
+              "component-main",
+              h("span", { class: "component-name", text: item.title || item.id }),
+              span("field-hint", " · " + formatSize(item.size_bytes || 0)),
+              installed ? badge(t("components.installed"), "ok") : (downloading ? badge(t("components.downloading") + " " + Math.round(item.progress || 0) + "%", "info") : badge(t("components.missing"), "warn")),
+              item.error ? h("span", { class: "field-hint", text: item.error }) : null
+            ),
+            btn(
+              installed ? t("components.remove") : t("components.download"),
+              {
+                variant: installed ? "ghost" : "secondary",
+                disabled: downloading || busy,
+                onClick: () => (installed ? removeComponent(item.id) : installComponent(item.id)),
+              }
+            )
+          );
+          list.appendChild(row);
+        });
+        capabilityCard.body.appendChild(div("component-block", h("p", { class: "field-hint", text: t("training.assetsComponents") }), list));
+      }
+    }
+
+    function formatSize(bytes) {
+      const mb = Number(bytes || 0) / 1048576;
+      return mb >= 1000 ? (mb / 1024).toFixed(1) + " GB" : mb.toFixed(0) + " MB";
+    }
+
+    async function installComponent(id) {
+      try {
+        await endpoints.componentDownload(id);
+        toast.info(t("components.downloadStarted"));
+        renderCapabilities();
+        if (componentPoll) clearTimeout(componentPoll);
+        const poll = async () => {
+          await loadCapabilities();
+          const item = components.find((entry) => entry.id === id);
+          if (item && (item.status === "downloading" || item.status === "missing")) {
+            componentPoll = setTimeout(poll, 1500);
+          } else if (item && item.status === "installed") {
+            toast.success(t("components.installed"));
+          } else if (item && item.error) {
+            toast.error(new Error(item.error));
+          }
+        };
+        componentPoll = setTimeout(poll, 1200);
+      } catch (err) {
+        toast.error(err);
+      }
+    }
+
+    async function removeComponent(id) {
+      const item = components.find((entry) => entry.id === id);
+      const confirmed = await confirmModal({
+        title: t("components.removeTitle"),
+        message: t("components.removeConfirm", { name: item ? item.title : id }),
+        danger: true,
+        confirmLabel: t("components.remove"),
+      });
+      if (!confirmed) return;
+      try {
+        await endpoints.componentRemove(id);
+        toast.success(t("components.removed"));
+        await loadCapabilities();
+      } catch (err) {
+        toast.error(err);
       }
     }
 
@@ -387,6 +488,8 @@ export const trainingView = {
         bar,
         kvRow(t("training.stage"), stageLabel(job.stage)),
         kvRow(t("training.progressLabel"), Math.round(Number(job.progress || 0)) + "%"),
+        job.overtrain ? kvRow(t("training.autoStopState"), t("training.autoStopProgress", { best: job.overtrain.best_epoch || 0, remaining: job.overtrain.remaining_g ?? 0 })) : null,
+        job.auto_stopped ? kvRow(t("training.autoStopResult"), t("training.autoStopDone", { epoch: job.stop_epoch || 0, best: job.best_epoch || 0 })) : null,
         job.total_epochs
           ? kvRow(t("training.epoch"), String(job.epoch || 0) + " / " + String(job.total_epochs))
           : null,
@@ -520,6 +623,12 @@ export const trainingView = {
         const data = await endpoints.trainingStatus();
         capabilities = data.capabilities || null;
         jobs = data.jobs || [];
+        try {
+          const compData = await endpoints.components();
+          components = (compData.components || []).filter((item) => item.kind === "training-assets");
+        } catch (_err) {
+          components = [];
+        }
         if (capabilities && capabilities.defaults) {
           sampleRateSelect.setValue(String(capabilities.defaults.sample_rate || 48000));
           versionSelect.setValue(String(capabilities.defaults.version || "v2"));
@@ -581,6 +690,8 @@ export const trainingView = {
           epochs: Number(epochsField.getValue() || 250),
           batch_size: Number(batchField.getValue() || 6),
           save_every: Number(saveEveryField.getValue() || 20),
+          auto_stop: autoStopSwitch.getValue(),
+          auto_stop_patience: Number(autoStopPatienceField.getValue() || 50),
         },
         finetune_model: finetuneField.getValue().trim(),
         test_sample: testSampleField.getValue().trim(),

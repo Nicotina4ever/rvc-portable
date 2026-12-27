@@ -65,11 +65,12 @@ def slugify(value: str) -> str:
 class TrainingService:
     """Un solo job attivo; gli altri restano in coda FIFO."""
 
-    def __init__(self, paths, settings_manager, job_queue=None, bus=None) -> None:
+    def __init__(self, paths, settings_manager, job_queue=None, bus=None, component_service=None) -> None:
         self.paths = paths
         self.settings_manager = settings_manager
         self.job_queue = job_queue
         self.bus = bus
+        self.component_service = component_service
         self._lock = threading.RLock()
         self._jobs: Dict[str, Dict[str, Any]] = {}
         self._order: List[str] = []
@@ -463,6 +464,20 @@ class TrainingService:
             "exclusive_gpu": bool(
                 overrides.get("exclusive_gpu", defaults.get("exclusive_gpu", True))
             ),
+            "auto_stop": bool(overrides.get("auto_stop", defaults.get("auto_stop", True))),
+            "auto_stop_patience": int(
+                overrides.get(
+                    "auto_stop_patience",
+                    preset.get("auto_stop_patience", defaults.get("auto_stop_patience", 50)),
+                )
+            ),
+            "auto_stop_min_delta": float(
+                overrides.get(
+                    "auto_stop_min_delta",
+                    defaults.get("auto_stop_min_delta", 0.004),
+                )
+            ),
+            "overtrain_reset": bool(overrides.get("overtrain_reset", False)),
             "device": "cpu" if overrides.get("device") == "cpu" else "cuda",
         }
         if merged["sample_rate"] not in (32000, 40000, 48000):
@@ -473,6 +488,10 @@ class TrainingService:
             raise TrainingError("Epoche fuori intervallo (10-2000)", "training_settings_invalid")
         if merged["batch_size"] < 1 or merged["batch_size"] > 64:
             raise TrainingError("Batch size fuori intervallo (1-64)", "training_settings_invalid")
+        if merged["auto_stop_patience"] < 10 or merged["auto_stop_patience"] > 500:
+            raise TrainingError("Pazienza auto-stop fuori intervallo (10-500)", "training_settings_invalid")
+        if merged["auto_stop_min_delta"] < 0.0 or merged["auto_stop_min_delta"] > 0.1:
+            raise TrainingError("min_delta auto-stop fuori intervallo (0-0.1)", "training_settings_invalid")
         if merged["version"] == "v2" and merged["sample_rate"] == 40000:
             merged["version"] = "v1"  # 40k non esiste per v2
         return merged
@@ -543,6 +562,7 @@ class TrainingService:
                 job["total_epochs"] = int(settings["epochs"])
                 job["force_train_stage"] = True
                 job["epoch"] = 0
+                settings["overtrain_reset"] = True
             job.update(
                 status="queued",
                 stage="queued",
@@ -649,6 +669,7 @@ class TrainingService:
                 bool(settings["f0"]),
                 settings["version"],
                 on_log=lambda message: self._append_log(log_path, message),
+                component_service=self.component_service,
             )
             hubert = assets_module.resolve_runtime_model("hubert_base.pt", self.paths)
             rmvpe = assets_module.resolve_runtime_model("rmvpe.pt", self.paths)
@@ -764,6 +785,30 @@ class TrainingService:
             self._update(job_id, progress=self._stage_progress("filelist", 1.0))
 
             run("train")
+            autostop_info = self._read_autostop(exp_dir)
+            if autostop_info:
+                self._update(
+                    job_id,
+                    auto_stopped=True,
+                    stop_epoch=autostop_info.get("epoch"),
+                    stop_reason=autostop_info.get("reason", ""),
+                    best_epoch=autostop_info.get("best_epoch"),
+                    best_loss=autostop_info.get("best_g"),
+                    epochs_completed=autostop_info.get("epoch"),
+                    message="Auto-stop all'epoca %s: migliore epoca %s" % (
+                        autostop_info.get("epoch"), autostop_info.get("best_epoch")
+                    ),
+                )
+                self._append_log(
+                    log_path,
+                    "Auto-stop: motivo=%s epoca=%s migliore=%s loss=%.4f"
+                    % (
+                        autostop_info.get("reason"),
+                        autostop_info.get("epoch"),
+                        autostop_info.get("best_epoch"),
+                        float(autostop_info.get("best_g") or 0),
+                    ),
+                )
             best_model = ""
             if job.get("evaluate_checkpoints", True):
                 best_model = self._evaluate_checkpoints(job_id, job, job_dir, log_path)
@@ -776,6 +821,10 @@ class TrainingService:
             if previous_output.get("evaluations"):
                 output["evaluations"] = previous_output["evaluations"]
                 output["best_checkpoint"] = previous_output.get("best_checkpoint", "")
+            autostop_final = self._read_autostop(exp_dir)
+            if autostop_final:
+                output["autostop"] = autostop_final
+                output["epochs_completed"] = autostop_final.get("epoch")
             self._update(
                 job_id,
                 persist=True,
@@ -853,7 +902,12 @@ class TrainingService:
             raise TrainingError("config di training mancante: %s" % template, "training_config_missing")
         with open(template, "r", encoding="utf-8") as handle:
             config = json.load(handle)
-        config.setdefault("train", {})["batch_size"] = int(settings["batch_size"])
+        train_cfg = config.setdefault("train", {})
+        train_cfg["batch_size"] = int(settings["batch_size"])
+        train_cfg["auto_stop"] = "1" if settings.get("auto_stop", True) else "0"
+        train_cfg["auto_stop_patience"] = int(settings.get("auto_stop_patience", 50))
+        train_cfg["auto_stop_min_delta"] = float(settings.get("auto_stop_min_delta", 0.004))
+        train_cfg["overtrain_reset"] = "1" if settings.get("overtrain_reset") else "0"
         target = os.path.join(exp_dir, "config.json")
         with open(target, "w", encoding="utf-8") as handle:
             json.dump(config, handle, ensure_ascii=False, indent=4)
@@ -928,6 +982,52 @@ class TrainingService:
             percent = int(match.group(2))
             self._update(job_id, message="Epoca %d · batch %d%%" % (epoch, percent))
             return
+        match = re.search(
+            r"RVC_OVERTRAIN_SETUP enabled=(\w+) patience=(\d+) min_delta=([0-9.]+) reset=(\w+)",
+            line,
+        )
+        if match and stage == "train":
+            self._update(
+                job_id,
+                auto_stop=({"enabled": match.group(1) in ("True", "true", "1"), "patience": int(match.group(2)), "min_delta": float(match.group(3)), "reset": match.group(4) in ("True", "true", "1")}),
+            )
+            return
+        match = re.search(
+            r"RVC_OVERTRAIN epoch=(\d+) gen=([0-9.]+) disc=([0-9.]+) best_g=([0-9.]+)@(\d+) "
+            r"best_d=([0-9.]+)@(\d+) streak_g=(\d+) pause_g=(\d+) streak_d=(\d+) pause_d=(\d+)",
+            line,
+        )
+        if match and stage == "train":
+            info = {
+                "epoch": int(match.group(1)),
+                "gen_loss": float(match.group(2)),
+                "disc_loss": float(match.group(3)),
+                "best_loss": float(match.group(4)),
+                "best_epoch": int(match.group(5)),
+                "best_disc_loss": float(match.group(6)),
+                "best_disc_epoch": int(match.group(7)),
+                "streak_g": int(match.group(8)),
+                "remaining_g": int(match.group(9)),
+                "streak_d": int(match.group(10)),
+                "remaining_d": int(match.group(11)),
+            }
+            self._update(job_id, overtrain=info, loss=round(info["gen_loss"], 4))
+            return
+        match = re.search(
+            r"RVC_AUTOSTOP epoch=(\d+) reason=(\w+) best_epoch=(\d+) best_g=([0-9.]+) patience=(\d+)",
+            line,
+        )
+        if match and stage == "train":
+            self._update(
+                job_id,
+                auto_stopped=True,
+                stop_epoch=int(match.group(1)),
+                stop_reason=match.group(2),
+                best_epoch=int(match.group(3)),
+                best_loss=float(match.group(4)),
+                message="Auto-stop: non migliora da %s epoche" % match.group(5),
+            )
+            return
         match = pipeline.LOSS_RE.search(line)
         if match:
             try:
@@ -936,6 +1036,17 @@ class TrainingService:
                 return
             if loss == loss and loss not in (float("inf"), float("-inf")):
                 self._update(job_id, loss=round(loss, 4))
+
+    def _read_autostop(self, exp_dir: str):
+        path = os.path.join(exp_dir, "autostop.json")
+        if not os.path.isfile(path):
+            return None
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
 
     # --------------------------------------------------------------- finetune
     def _prepare_finetune(
@@ -1160,12 +1271,61 @@ class TrainingService:
             shutil.copy2(index_source, index_destination)
 
         self._refresh_android_models()
+        self._write_model_meta(job, destination, index_destination, exp_dir)
         return {
             "model": destination,
             "index": index_destination,
             "model_name": os.path.basename(destination),
             "exp_dir": exp_dir,
         }
+
+    def _write_model_meta(self, job: Dict[str, Any], destination: str, index: str, exp_dir: str) -> None:
+        """Scheda modello per TTS: dataset, campione di voce e parametri."""
+        sample = str(job.get("test_sample") or "").strip()
+        if not (sample and os.path.isfile(sample)):
+            sample = ""
+        source = str(job.get("source") or "").strip()
+        if not sample and source and os.path.isdir(source):
+            validation = os.path.join(source, "validation")
+            for folder in (validation, os.path.join(source, "clean"), source):
+                if not os.path.isdir(folder):
+                    continue
+                for name in sorted(os.listdir(folder)):
+                    if os.path.splitext(name)[1].lower() in dataset_module.AUDIO_EXTENSIONS:
+                        sample = os.path.join(folder, name)
+                        break
+                if sample:
+                    break
+        settings = dict(job.get("settings") or {})
+        meta = {
+            "schema": 1,
+            "name": job.get("exp_name"),
+            "model": os.path.basename(destination),
+            "index": os.path.basename(index) if index else "",
+            "created_at": time.time(),
+            "dataset_source": source,
+            "voice_reference": sample,
+            "sample_rate": settings.get("sample_rate"),
+            "version": settings.get("version"),
+            "f0": bool(settings.get("f0")),
+            "f0_method": settings.get("f0_method"),
+            "settings": {
+                key: settings.get(key)
+                for key in ("epochs", "batch_size", "auto_stop", "auto_stop_patience", "auto_stop_min_delta")
+            },
+            "autostop": self._read_autostop(exp_dir),
+            "evaluations": (job.get("output") or {}).get("evaluations") or [],
+        }
+        try:
+            target = os.path.splitext(destination)[0] + ".meta.json"
+            tmp = target + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(meta, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+            os.replace(tmp, target)
+            self._append_log(os.path.join(job.get("dir") or "", "log.txt"), "scheda modello: %s" % target)
+        except OSError:
+            pass
 
     def _refresh_android_models(self) -> None:
         settings = self.settings_manager.settings

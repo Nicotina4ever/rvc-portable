@@ -105,7 +105,8 @@ def run(paths: AppPaths, args) -> int:
     watcher = _build_watcher(paths, manager, queue, logger)
     config_sync = _build_config_sync(manager, logger)
     status_publisher = _build_status_publisher(manager, engine, queue, watcher, config_sync, logger)
-    training_service = _build_training(paths, manager, queue, logger)
+    component_service = _build_components(paths, manager, queue, logger)
+    training_service = _build_training(paths, manager, queue, logger, component_service)
 
     app = create_app(
         paths=paths,
@@ -118,6 +119,7 @@ def run(paths: AppPaths, args) -> int:
         port=port,
         allow_lan=bool(args.allow_lan),
         training_service=training_service,
+        component_service=component_service,
     )
     app.state.config_sync = config_sync
     app.state.status_publisher = status_publisher
@@ -266,12 +268,33 @@ def _build_config_sync(manager, logger):
         return None
 
 
-def _build_training(paths, manager, queue, logger):
+def _build_components(paths, manager, queue, logger):
+    try:
+        from .components import ComponentService
+
+        def busy() -> bool:
+            try:
+                if int(queue.stats().get("running", 0)) > 0:
+                    return True
+                stats = queue.stats()
+                return int(stats.get("queued", 0)) > 0
+            except Exception:
+                return False
+
+        return ComponentService(paths, manager.settings, logger=logger, busy_check=busy)
+    except Exception as exc:
+        logger.exception("servizio componenti non inizializzabile: %s", exc)
+        return None
+
+
+def _build_training(paths, manager, queue, logger, component_service=None):
     """Servizio di addestramento (coda + pipeline), opzionale e non bloccante."""
     try:
         from .training.manager import TrainingService
 
-        return TrainingService(paths, manager, job_queue=queue, bus=events.BUS)
+        return TrainingService(
+            paths, manager, job_queue=queue, bus=events.BUS, component_service=component_service
+        )
     except Exception as exc:  # pragma: no cover - non blocca l'avvio
         logger.exception("servizio training non inizializzabile: %s", exc)
         return None

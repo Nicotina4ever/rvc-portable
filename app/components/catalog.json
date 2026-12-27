@@ -1,0 +1,197 @@
+{
+  "catalog_version": "1.0.0",
+  "components": {
+    "training-pretrained-v1-32k": {
+      "family": "pretrained",
+      "files": [
+        {
+          "name": "f0G32k.pth",
+          "sha256": "285f524bf48bb692c76ad7bd0bc654c12bd9e5edeb784dddf7f61a789a608574",
+          "size": 72795627,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0G32k.pth"
+        },
+        {
+          "name": "f0D32k.pth",
+          "sha256": "294db3087236e2c75260d6179056791c9231245daf5d0485545d9e54c4057c77",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0D32k.pth"
+        },
+        {
+          "name": "G32k.pth",
+          "sha256": "81817645cde7ed2e2d83f23ef883f33dda564924b497e84d792743912eca4c23",
+          "size": 72653893,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/G32k.pth"
+        },
+        {
+          "name": "D32k.pth",
+          "sha256": "2ab20645829460fdad0d3c44254f1ab53c32cae50c22a66c926ae5aa30abda6f",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/D32k.pth"
+        }
+      ],
+      "id": "training-pretrained-v1-32k",
+      "kind": "training-assets",
+      "license": "RVC1006Nvidia MIT — pesi lj1995/VoiceConversionWebUI (verificare fonte upstream)",
+      "model_version": "v1",
+      "required": false,
+      "sample_rate": 32000,
+      "title": "Pesi base training v1 32k",
+      "version": "1.0.0"
+    },
+    "training-pretrained-v1-40k": {
+      "family": "pretrained",
+      "files": [
+        {
+          "name": "f0G40k.pth",
+          "sha256": "9115654aeef1995f7dd3c6fc4140bebbef0ca9760bed798105a2380a34299831",
+          "size": 72909665,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0G40k.pth"
+        },
+        {
+          "name": "f0D40k.pth",
+          "sha256": "7d4f5a441594b470d67579958b2fd4c6b992852ded28ff9e72eda67abcebe423",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0D40k.pth"
+        },
+        {
+          "name": "G40k.pth",
+          "sha256": "e428573bda1124b0ae0ae843fd8dcded6027d3993444790b3e9b0100938b2113",
+          "size": 72763063,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/G40k.pth"
+        },
+        {
+          "name": "D40k.pth",
+          "sha256": "547f66dbbcd9023b9051ed244d12ab043ba8a4e854b154cc28761ac7c002909b",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/D40k.pth"
+        }
+      ],
+      "id": "training-pretrained-v1-40k",
+      "kind": "training-assets",
+      "license": "RVC1006Nvidia MIT — pesi lj1995/VoiceConversionWebUI (verificare fonte upstream)",
+      "model_version": "v1",
+      "required": false,
+      "sample_rate": 40000,
+      "title": "Pesi base training v1 40k",
+      "version": "1.0.0"
+    },
+    "training-pretrained-v1-48k": {
+      "family": "pretrained",
+      "files": [
+        {
+          "name": "f0G48k.pth",
+          "sha256": "78bc9cab27e34bcfc194f93029374d871d8b3e663ddedea32a9709e894cc8fe8",
+          "size": 73008619,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0G48k.pth"
+        },
+        {
+          "name": "f0D48k.pth",
+          "sha256": "1b84c8bf347ad1e539c842e8f2a4c36ecd9e7fb23c16041189e4877e9b07925c",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/f0D48k.pth"
+        },
+        {
+          "name": "G48k.pth",
+          "sha256": "3862a67ea6313e8ffefc05cee6bee656ef3e089442e9ecf4a6618d60721f3e95",
+          "size": 72850501,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/G48k.pth"
+        },
+        {
+          "name": "D48k.pth",
+          "sha256": "8cc013fa60ed9c3f902f5bd99f48c7e3b9352d763d4d3cd6bc241c37b0bfd9ad",
+          "size": 109978943,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained/D48k.pth"
+        }
+      ],
+      "id": "training-pretrained-v1-48k",
+      "kind": "training-assets",
+      "license": "RVC1006Nvidia MIT — pesi lj1995/VoiceConversionWebUI (verificare fonte upstream)",
+      "model_version": "v1",
+      "required": false,
+      "sample_rate": 48000,
+      "title": "Pesi base training v1 48k",
+      "version": "1.0.0"
+    },
+    "training-pretrained-v2-32k": {
+      "family": "pretrained_v2",
+      "files": [
+        {
+          "name": "f0G32k.pth",
+          "sha256": "2332611297b8d88c7436de8f17ef5f07a2119353e962cd93cda5806d59a1133d",
+          "size": 73950049,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G32k.pth"
+        },
+        {
+          "name": "f0D32k.pth",
+          "sha256": "bd7134e7793674c85474d5145d2d982e3c5d8124fc7bb6c20f710ed65808fa8a",
+          "size": 142875703,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0D32k.pth"
+        },
+        {
+          "name": "G32k.pth",
+          "sha256": "869b26a47f75168d6126f64ac39e6de5247017a8658cfd68aca600f7323efb9f",
+          "size": 73811639,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/G32k.pth"
+        },
+        {
+          "name": "D32k.pth",
+          "sha256": "d8043378cc6619083d385f5a045de09b83fb3bf8de45c433ca863b71723ac3ca",
+          "size": 142875703,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/D32k.pth"
+        }
+      ],
+      "id": "training-pretrained-v2-32k",
+      "kind": "training-assets",
+      "license": "RVC1006Nvidia MIT — pesi lj1995/VoiceConversionWebUI (verificare fonte upstream)",
+      "model_version": "v2",
+      "required": false,
+      "sample_rate": 32000,
+      "title": "Pesi base training v2 32k",
+      "version": "1.0.0"
+    },
+    "training-pretrained-v2-48k": {
+      "archive": {
+        "members_prefix": "pretrained_v2/",
+        "sha256": "47683734a975da92c5a2576a50e734cbee9a060ce8ec7579a17af5e3ff52b1a7",
+        "size": 436536452,
+        "url": "https://github.com/Nicotina4ever/rvc-portable/releases/download/training-v1.0/RVC-Portable-training-pretrained-v2-48k.zip"
+      },
+      "family": "pretrained_v2",
+      "files": [
+        {
+          "name": "f0G48k.pth",
+          "sha256": "b5d51f589cc3632d4eae36a315b4179397695042edc01d15312e1bddc2b764a4",
+          "size": 75465569,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0G48k.pth"
+        },
+        {
+          "name": "f0D48k.pth",
+          "sha256": "2269b73c7a4cf34da09aea99274dabf99b2ddb8a42cbfb065fb3c0aa9a2fc748",
+          "size": 142875703,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/f0D48k.pth"
+        },
+        {
+          "name": "G48k.pth",
+          "sha256": "2e2b1581a436d07a76b10b9d38765f64aa02836dc65c7dee1ce4140c11ea158b",
+          "size": 75318967,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/G48k.pth"
+        },
+        {
+          "name": "D48k.pth",
+          "sha256": "db01094a93c09868a278e03dafe8bb781bfcc1a5ba8df168c948bf9168c84d82",
+          "size": 142875703,
+          "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/pretrained_v2/D48k.pth"
+        }
+      ],
+      "id": "training-pretrained-v2-48k",
+      "kind": "training-assets",
+      "license": "RVC1006Nvidia MIT — pesi lj1995/VoiceConversionWebUI (verificare fonte upstream)",
+      "model_version": "v2",
+      "required": true,
+      "sample_rate": 48000,
+      "title": "Pesi base training v2 48k",
+      "version": "1.0.0"
+    }
+  },
+  "schema": 1
+}

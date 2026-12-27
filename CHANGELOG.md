@@ -12,6 +12,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
   non pubblica piu' Python 3.9 e il setup falliva.
 
+## [3.4.0] — 2026-12-27
+
+Pesi di training inclusi, auto-stop e identità visiva del logo.
+
+### Aggiunto
+
+- Catalogo componenti con hash e downloader verificato; pacchetto **v2 48 kHz** incluso
+  da `setup.bat`, altri campionamenti scaricabili da Addestramento.
+- **Auto-stop overtraining** basato sul trend delle loss, salvataggio del miglior
+  generatore, log e riepilogo nel job; patience regolabile e preset.
+- **Scheda modello** `Modelli/<nome>.meta.json` (dataset, campione voce, parametri, esito).
+- Pulsanti Scarica/Rimuovi pesi e modalità guidate nella sezione Addestramento.
+- Palette derivata dal logo (viola/rosa), icona aggiornata, `docs/UI-STYLE.md`,
+  `docs/COPY-STYLE.md`, `tools/check_copy.py`, `tools/check_ui.py` in CI.
+
+### Corretto
+
+- Rimossi i percorsi locali di sviluppo dai pesi; i download non falliscono più in silenzio.
+- Il training 40 kHz/v1 non usa più la famiglia sbagliata.
+
 ## [3.3.7] — 2026-11-23
 
 REAPER: impostazioni cambiabili al volo.

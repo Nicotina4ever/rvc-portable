@@ -192,6 +192,9 @@ class TrainingSettings(BaseModel):
     save_every: int = Field(20, ge=1, le=500)
     keep_intermediate: bool = True
     exclusive_gpu: bool = True
+    auto_stop: bool = True
+    auto_stop_patience: int = Field(50, ge=10, le=500)
+    auto_stop_min_delta: float = Field(0.004, ge=0.0, le=0.1)
 
     class Config:
         extra = "ignore"

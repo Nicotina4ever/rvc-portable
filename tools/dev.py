@@ -145,6 +145,20 @@ def cmd_restore(args) -> int:
     )
 
 
+def cmd_check_copy(args) -> int:
+    cmd = [python(), "-B", os.path.join(ROOT, "tools", "check_copy.py")]
+    if args.docs:
+        cmd += ["--docs"] + args.docs
+    return run(cmd, check=False)
+
+
+def cmd_check_ui(args) -> int:
+    cmd = [python(), "-B", os.path.join(ROOT, "tools", "check_ui.py")]
+    if args.no_contrast:
+        cmd.append("--no-contrast")
+    return run(cmd, check=False)
+
+
 def cmd_check_repo(args) -> int:
     return run(
         [python(), "-B", os.path.join(ROOT, "tools", "check_repo.py")]
@@ -182,6 +196,14 @@ def main(argv=None) -> int:
     restore.add_argument("--dest", default="runtime")
     restore.add_argument("--force", action="store_true")
     restore.set_defaults(func=cmd_restore)
+
+    copy = sub.add_parser("check-copy")
+    copy.add_argument("--docs", nargs="*", default=[])
+    copy.set_defaults(func=cmd_check_copy)
+
+    ui = sub.add_parser("check-ui")
+    ui.add_argument("--no-contrast", action="store_true")
+    ui.set_defaults(func=cmd_check_ui)
 
     repo = sub.add_parser("check-repo")
     repo.add_argument("--json", action="store_true")

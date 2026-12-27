@@ -1374,7 +1374,7 @@
   max-height: 260px;
   overflow: auto;
   border-radius: var(--radius-2);
-  background: var(--bg-deep, #070b17);
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
   color: var(--text-dim);
   font-family: var(--font-mono, ui-monospace, "Cascadia Mono", Consolas, monospace);

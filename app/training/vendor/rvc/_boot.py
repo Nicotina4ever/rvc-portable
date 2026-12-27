@@ -25,6 +25,11 @@ def main() -> int:
     vendor_root = os.path.dirname(os.path.abspath(__file__))
     if vendor_root not in sys.path:
         sys.path.insert(0, vendor_root)
+    # Consente l'import di moduli applicativi (es. app.training.early_stop)
+    # anche quando il runtime e' in modalita' isolata (_pth ignora PYTHONPATH).
+    project_root = os.path.abspath(os.path.join(vendor_root, "..", "..", "..", ".."))
+    if os.path.isdir(os.path.join(project_root, "app")) and project_root not in sys.path:
+        sys.path.insert(0, project_root)
     module = sys.argv[1]
     sys.argv = [module] + sys.argv[2:]
     runpy.run_module(module, run_name="__main__", alter_sys=True)

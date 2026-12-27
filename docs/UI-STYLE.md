@@ -1,0 +1,47 @@
+# Stile UI — regole del progetto
+
+Regole adottate per RVC Portable, richiamate da `docs/COPY-STYLE.md`, `tools/check_copy.py`
+e `tools/check_ui.py`. Sono riscritte per questo progetto; le fonti sono citate in fondo.
+
+## Direzione
+
+Console audio compatta per chi registra, addestra e monta. Non è una landing page e non deve
+sembrarlo: niente hero, niente card promozionali, niente numeri inventati.
+
+La palette viene dal logo (viola `#7531fe`, rosa `#e4469b`, malva `#ab83c6`), usata con
+parsimonia: il colore indica azione o stato, non decorazione.
+
+## Checklist prima di pubblicare una vista
+
+1. Gerarchia: titolo, azione principale e contenuto si distinguono a colpo d'occhio.
+2. Niente gradienti, glass, glow o ombre colored nuove; superfici piatte e bordi leggeri.
+3. Stati coperti: vuoto, caricamento, errore, dato mancante, permesso/componente assente.
+4. Nomi concreti e unità di misura (MB, secondi, epoche). I bottoni dicono cosa fanno.
+5. Errore = causa + azione successiva. Nessun codice tecnico da solo.
+6. Testo lungo e percorsi lunghi vanno a capo; nessun overflow orizzontale a 360 px.
+7. Focus tastiera visibile, target almeno 36 px, contrasto AA verificato con
+   `tools/check_ui.py --contrast`.
+8. Icone dal set SVG esistente; niente emoji come icone o titoli.
+9. Mobile: colonna singola, righe che vanno a capo, player e pulsanti non coprono il contenuto.
+10. Cosa c'è qui che un'altra AI non avrebbe fatto? Se non c'è risposta, la vista è generica.
+
+## Codice e commenti
+
+- Commenti solo dove spiegano un perché o un vincolo; niente banner decorativi o emoji.
+- Nomi espliciti, niente sigle incomprensibili.
+- Le stringhe visibili stanno in `locales/it.json` e `locales/en.json`, mai nel JS.
+
+## Palette e accessibilità
+
+- Solo token in `web/css/tokens.css`; nessun colore esadecimale nei CSS delle viste.
+- Il rosa `#e4469b` non è il colore del testo piccolo su fondo chiaro: usare `--accent-2`
+  scuro nei testi, il rosa del logo per stati/grafici.
+- Successo/errore/avviso mantengono i colori semantici; il colore non è l'unico segnale
+  (aggiungere testo/badge).
+
+## Fonti
+
+- `misbahsy/anti-ai-slop` (MIT): gate su caratteri invisibili, frasi e cliché.
+- `miqdadbadjuber/anti-slop` (MIT): filtro UI, accessibilità, mobile, commenti.
+- `Krirox/anti-ai-slop-skills`: rubrica a 10 dimensioni usata come controllo preliminare.
+- `jalaalrd/anti-ai-slop-writing` (MIT): lessico e schemi di scrittura.

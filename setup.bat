@@ -14,6 +14,7 @@ rem  Variabili utente opzionali:
 rem    RVC_RUNTIME_ZIP         usa un archivio locale invece del download
 rem    RVC_RUNTIME_URL         URL alternativo dell'archivio
 rem    RVC_RUNTIME_SHA256      hash alternativo
+rem    RVC_TRAINING_PACK      zip locale dei pesi base training (v2 48k)
 rem ==========================================================================
 set "ROOT=%CD%"
 set "PY=%ROOT%\runtime\python.exe"
@@ -164,6 +165,16 @@ echo Verifica dell'ambiente...
 if errorlevel 1 (
     echo.
     echo Runtime presente ma incompleto: vedi messaggio sopra.
+    goto fail
+)
+
+echo.
+echo Installazione dei pesi base per l'addestramento (v2 48 kHz)...
+"%PY%" -B "%ROOT%\tools\install_components.py" --component training-pretrained-v2-48k
+if errorlevel 1 (
+    echo.
+    echo Pesi base training non installati. Puoi riprovare da RVC Portable, sezione
+    echo Componenti, oppure rilanciare setup.bat con connessione attiva.
     goto fail
 )
 

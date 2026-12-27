@@ -230,6 +230,9 @@ export const endpoints = {
   trainingTest: (id, sample) =>
     api.post("/api/training/" + encodeURIComponent(id) + "/test", { sample: sample || "" }),
   trainingDelete: (id) => api.del("/api/training/" + encodeURIComponent(id)),
+  components: () => api.get("/api/components"),
+  componentDownload: (id) => api.post("/api/components/" + encodeURIComponent(id) + "/download", {}),
+  componentRemove: (id) => api.post("/api/components/" + encodeURIComponent(id) + "/remove", {}),
   trainingCleanup: (id) => api.post("/api/training/" + encodeURIComponent(id) + "/cleanup", {}),
   trainingCleanupAll: () => api.post("/api/training/cleanup", {}),
   eventsHistory: (since = 0) => api.get("/api/events/history?since=" + encodeURIComponent(since)),

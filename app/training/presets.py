@@ -14,6 +14,7 @@ class TrainingPreset:
     epochs: int
     batch_size: int
     save_every: int
+    auto_stop_patience: int = 50
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -27,6 +28,7 @@ PRESETS: Dict[str, TrainingPreset] = {
         epochs=120,
         batch_size=8,
         save_every=20,
+        auto_stop_patience=20,
     ),
     "bilanciato": TrainingPreset(
         id="bilanciato",
@@ -35,6 +37,7 @@ PRESETS: Dict[str, TrainingPreset] = {
         epochs=250,
         batch_size=6,
         save_every=20,
+        auto_stop_patience=50,
     ),
     "qualita": TrainingPreset(
         id="qualita",
@@ -43,6 +46,7 @@ PRESETS: Dict[str, TrainingPreset] = {
         epochs=400,
         batch_size=4,
         save_every=25,
+        auto_stop_patience=60,
     ),
 }
 
