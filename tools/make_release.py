@@ -33,7 +33,6 @@ APP_INCLUDE = [
     "docs",
     "tools",
     "Reaper",
-    "runtime/prepare_runtime.bat",
     "launch.py",
     "install.conf",
     "run.bat",
@@ -118,6 +117,9 @@ def _zip(files, destination: str, compress_runtime: bool) -> None:
         for path in files:
             arcname = os.path.join(prefix, os.path.relpath(path, ROOT))
             archive.write(path, arcname)
+        template = os.path.join(ROOT, "tools", "templates", "prepare_runtime.bat")
+        if os.path.isfile(template):
+            archive.write(template, os.path.join(prefix, "runtime", "prepare_runtime.bat"))
     _report(destination)
 
 
@@ -126,6 +128,9 @@ def _targz(files, destination: str) -> None:
     with tarfile.open(destination, "w:gz", compresslevel=6) as archive:
         for path in files:
             archive.add(path, arcname=os.path.join(prefix, os.path.relpath(path, ROOT)))
+        template = os.path.join(ROOT, "tools", "templates", "prepare_runtime.bat")
+        if os.path.isfile(template):
+            archive.add(template, arcname=os.path.join(prefix, "runtime", "prepare_runtime.bat"))
     _report(destination)
 
 

@@ -254,6 +254,7 @@ if not defined RVC_RUNTIME_ZIP del /f /q "%ARCHIVE%" >nul 2>&1
 rmdir /s /q "%ROOT%\.tmp\setup" >nul 2>&1
 
 :verify
+if not exist "%ROOT%\runtime\prepare_runtime.bat" if exist "%ROOT%\tools\templates\prepare_runtime.bat" copy /y "%ROOT%\tools\templates\prepare_runtime.bat" "%ROOT%\runtime\prepare_runtime.bat" >nul
 echo.
 echo Verifica dell'ambiente...
 "%PY%" -B "%ROOT%\tools\bootstrap.py" --check
