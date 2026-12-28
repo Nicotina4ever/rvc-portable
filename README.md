@@ -81,7 +81,7 @@ Guida completa: **[docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md)**.
   **indice assegnabile a mano** per modello dalla vista Modelli (elenco di tutti gli indici).
 - **Configurazione completa**: cartelle, modello, pitch, metodo F0 (`rmvpe`, `harvest`, `crepe`, `pm`),
   protezione consonanti, index rate, **formant shift** (−12…+12), parametri esperti, device
-  (auto/CPU/CUDA; MPS non supportato dal motore).
+  (auto/CPU/CUDA 11.8/CUDA 12.8; MPS non supportato dal motore).
 - **Addestramento**: crea un modello `.pth` + `.index` da una cartella/ZIP di audio, con preset,
   avanzamento per stadio, annulla/riprendi e test del modello. Guida: [docs/TRAINING.md](docs/TRAINING.md).
 - **Voce (TTS)**: testo completo sempre visibile e modificabile, diviso in chunk automatici;
@@ -118,12 +118,13 @@ Dopo il primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il fluss
 ```bat
 git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"
 cd /d "D:\App\RVC-Portable"
-setup.bat     :: prepara il runtime unificato Python 3.12 in questa cartella (~4 GB, una volta)
-run.bat       :: avvia l'app senza finestra CMD
+setup.bat     :: prepara il runtime Python 3.12 (auto CUDA 11.8/CPU) e i modelli base
+run.bat       :: avvia l'app; al primo avvio lancia setup.bat da solo
 ```
 
-Per una macchina senza GPU NVIDIA: `setup.bat --profile cpu` (torch CPU, meno download);
-per saltare training e relativi pesi: `setup.bat --no-training`.
+Senza GPU NVIDIA il profilo viene rilevato automaticamente (AMD/Intel/NPU → CPU); RTX 50/Hopper usano automaticamente `cuda128`; puoi forzare `--profile cuda118` o `--profile cuda128`
+con `setup.bat --profile cpu`, saltare i modelli TTS/QA con `--no-models` e il training con
+`--no-training`.
 
 Senza git: scarica lo ZIP del repository da GitHub e scompattalo nella cartella scelta.
 Per l'installazione offline: `set "RVC_RUNTIME_ZIP=D:\Download\runtime.zip"` e poi `setup.bat`.
@@ -165,7 +166,8 @@ Prerequisiti: Python 3.12 esatto; per CUDA i driver NVIDIA.
 Guida: [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
 
 **Profili runtime**: `--profile cpu` installa torch CPU; `--profile cuda118` torch CUDA 11.8
-(default su Windows); `auto` usa PyPI su Linux (CUDA 12) e macOS (profilo `mps` = build PyTorch Metal/CPU);
+(default su Windows); `auto` su Windows sceglie CUDA 12.8 per Blackwell/Hopper (RTX 50+) e CUDA 11.8 per le altre NVIDIA, oppure CPU. `cuda128` è forzabile;
+`auto` usa PyPI su Linux (CUDA 12) e macOS (profilo `mps` = build PyTorch Metal/CPU);
 il device RVC resta CPU/CUDA, MPS non è supportato dal motore 3.12. `--no-training` salta
 `requirements/training.txt` (matplotlib) e i pesi base training; scikit-learn resta perché
 richiesto da librosa.

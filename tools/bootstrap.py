@@ -195,6 +195,47 @@ def _find_posix_python() -> Optional[str]:
     return None
 
 
+def _nvidia_available() -> bool:
+    """Rileva un driver NVIDIA disponibile (nvidia-smi), senza importare torch."""
+    if not IS_WINDOWS:
+        return False
+    try:
+        completed = subprocess.run(
+            ["nvidia-smi", "-L"], capture_output=True, text=True, timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return completed.returncode == 0
+    except Exception:
+        return False
+
+
+def _nvidia_auto_profile() -> str:
+    """Sceglie cu118/cu128 in base alla GPU NVIDIA; CPU se non c'e' NVIDIA."""
+    if not IS_WINDOWS:
+        return "cpu"
+    try:
+        listed = subprocess.run(
+            ["nvidia-smi", "-L"], capture_output=True, text=True, timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if listed.returncode != 0:
+            return "cpu"
+    except Exception:
+        return "cpu"
+    try:
+        cap = subprocess.run(
+            ["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        first = (cap.stdout or "").strip().splitlines()[0].strip() if cap.stdout else ""
+        if first and int(first.split(".")[0]) >= 9:
+            return "cuda128"
+    except Exception:
+        pass
+    return "cuda118"
+
+
 def _torch_index(args) -> str:
     """Indice PyTorch per profilo: cu118 su Windows/Linux NVIDIA, PyPI su macOS."""
     if sys.platform == "darwin":
@@ -204,15 +245,18 @@ def _torch_index(args) -> str:
         return "https://download.pytorch.org/whl/cpu"
     if profile == "cuda118":
         return "https://download.pytorch.org/whl/cu118"
+    if profile == "cuda128":
+        return "https://download.pytorch.org/whl/cu128"
     if IS_WINDOWS:
-        return "https://download.pytorch.org/whl/cu118"
+        auto = _nvidia_auto_profile()
+        return "https://download.pytorch.org/whl/" + {"cuda118": "cu118", "cuda128": "cu128"}.get(auto, "cpu")
     return ""
 
 
 def _validate_profile(profile: str) -> None:
     if profile == "mps" and sys.platform != "darwin":
         raise SystemExit("Il profilo mps e' supportato solo su macOS (Metal); usa --profile cpu o cuda118.")
-    if profile == "cuda118" and sys.platform == "darwin":
+    if profile in ("cuda118", "cuda128") and sys.platform == "darwin":
         raise SystemExit("CUDA non e' disponibile su macOS: usa --profile mps oppure cpu.")
 
 
@@ -232,6 +276,8 @@ def _torch_variant(index: str) -> str:
         return "+cpu"
     if index.endswith("/cu118"):
         return "+cu118"
+    if index.endswith("/cu128"):
+        return "+cu128"
     return ""
 
 
@@ -381,9 +427,9 @@ def main(argv=None) -> int:
     parser.add_argument("--install", action="store_true", help="installa/configura l'ambiente")
     parser.add_argument(
         "--profile",
-        choices=("auto", "cpu", "cuda118", "mps"),
+        choices=("auto", "cpu", "cuda118", "cuda128", "mps"),
         default="auto",
-        help="profilo acceleratore: cpu, cuda118, mps (solo macOS), auto",
+        help="profilo acceleratore: CPU, CUDA 11.8, CUDA 12.8 (RTX 50/Hopper), MPS (macOS), auto",
     )
     parser.add_argument(
         "--no-training",

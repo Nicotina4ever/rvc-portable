@@ -18,22 +18,26 @@ con tutto incluso: motore RVC 3.12 (senza fairseq), TTS Qwen3/Chatterbox/Audio8/
 QA e training. Tutto resta nella cartella di download: niente Python di sistema, niente
 `AppData`, niente permessi di amministratore.
 
-1. scarica Python 3.12 portatile (python-build-standalone, ~40 MB) in `.tmp\setup\` e lo
-   estrae in `runtime\`;
-2. installa `requirements\base.txt` + `runtime.txt` + `extras.txt` (e `training.txt` con
-   matplotlib, salvo `--no-training`): torch 2.7.1 CUDA 11.8, transformers
-   4.57.3, RVC 3.12, TTS; circa 4 GB di download (molto meno con `--profile cpu`);
-3. scarica gli asset RVC 3.12 (HuBERT/RMVPE, ~370 MB) in `models\rvc312-base\`;
-4. scarica i pesi base del training (v2 48 kHz) in `models\training\` (saltato con `--no-training`);
-5. verifica l'ambiente e lancia la diagnostica.
+1. **analizza il sistema**: se trova NVIDIA (`nvidia-smi`) usa CUDA 11.8, oppure CUDA 12.8 su Blackwell/Hopper
+   (RTX 50+, compute capability ≥ 9); altrimenti usa il profilo CPU (AMD/Intel/NPU non hanno un backend RVC dedicato e ricadono su CPU). Un driver
+   CUDA 13 è compatibile con il runtime cu118;
+2. scarica Python 3.12 portatile (python-build-standalone, ~40 MB) in `.tmp\setup\` e lo
+   estrae in `runtime\`, oppure usa il runtime CUDA già pronto nella release;
+3. installa `requirements\base.txt` + `runtime.txt` + `extras.txt` (e `training.txt` con
+   matplotlib, salvo `--no-training`): torch 2.7.1 CUDA 11.8 o CPU, transformers
+   4.57.3, RVC 3.12, TTS;
+4. scarica gli asset RVC 3.12 (HuBERT/RMVPE, ~370 MB) in `models\rvc312-base\`;
+5. scarica i pesi base del training (v2 48 kHz) in `models\training\` (saltato con `--no-training`);
+6. scarica i modelli TTS/QA di base **Qwen3-TTS Base + LFM3 + runtime llama** (~7 GB), salvo
+   `--no-models`; Chatterbox, Audio8, CustomVoice e VoiceDesign restano scaricabili a richiesta;
+7. verifica l'ambiente e lancia la diagnostica.
 
 Chi preferisce può usare un archivio runtime già pronto (vedi *Installazione offline*).
 
-Dopo l'installazione i **modelli TTS/QA non sono inclusi**: si scaricano (e si rimuovono)
-dalla vista **Spazio e manutenzione** dell'app. Per LFM3-Audio servono sia
-`lfm3-audio-2b-q8` sia `llama-runtime-win-x64`; per gli altri motori basta il rispettivo
-modello. I pesi training (`training-pretrained-v2-48k`) sono scaricati da `setup.bat` salvo
-`--no-training`.
+Con `setup.bat` i modelli TTS/QA di base (Qwen3-TTS Base, LFM3 e runtime llama) vengono
+scaricati automaticamente; `--no-models` salta questo passo. Gli altri motori (Chatterbox,
+Audio8, Qwen CustomVoice/VoiceDesign) si scaricano e si rimuovono da **Spazio e manutenzione**
+o dai pulsanti della vista Voce. I pesi training sono scaricati salvo `--no-training`.
 
 ## Installazione in 3 passi
 
@@ -42,9 +46,10 @@ Scegli una cartella **scrivibile** (es. `D:\App\RVC-Portable`); evita `C:\Progra
 1. **Scarica il progetto** in quella cartella:
    - con git: `git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"`
    - oppure scarica lo ZIP dalla pagina GitHub (Code → Download ZIP) e scompattalo lì.
-2. **Doppio click su `setup.bat`**: prepara il runtime unificato e verifica l'ambiente. La
-   prima volta richiede qualche minuto (dipende dalla connessione).
-3. **Doppio click su `run.bat`**: parte l'app, senza finestra CMD.
+2. **Doppio click su `run.bat`**: parte l'app; se il runtime manca avvia da solo `setup.bat`,
+   rileva CPU/GPU e scarica runtime + asset RVC + modelli TTS/QA di base. La prima volta
+   richiede qualche minuto (dipende dalla connessione).
+3. Le volte successive `run.bat` apre direttamente l'app, senza finestra CMD.
 
 Da terminale:
 
@@ -58,13 +63,16 @@ run.bat
 
 ```bat
 setup.bat --profile cpu                :: solo CPU (torch CPU, download ridotto)
-setup.bat --profile cuda118            :: NVIDIA CUDA 11.8 (default / auto)
+setup.bat --profile cuda118            :: NVIDIA CUDA 11.8 (RTX 40 e precedenti)
+setup.bat --profile cuda128            :: NVIDIA CUDA 12.8 (RTX 50 / Blackwell / Hopper)
 setup.bat --profile cpu --no-training  :: CPU + niente matplotlib/pesi training
 ```
 
 Su un runtime già installato, `setup.bat --profile cpu` (o `cuda118`) cambia la variante
-di torch; `--no-training` salta l'installazione dei pacchetti/pesi training. Il profilo
-`cpu` funziona per conversione e TTS; l'addestramento richiede una GPU NVIDIA con CUDA.
+di torch; `--no-training` salta l'installazione dei pacchetti/pesi training; `--no-models`
+salta il download dei modelli TTS/QA. Il profilo `cpu` funziona per conversione e TTS;
+l'addestramento richiede una GPU NVIDIA con CUDA. Senza `--profile`, `auto` rileva NVIDIA
+(`nvidia-smi`) e sceglie CUDA 12.8 per compute capability ≥ 9 (RTX 50/Hopper), CUDA 11.8 per le altre NVIDIA, CPU se non c'è NVIDIA.
 Per ripristinare il training in un secondo momento: `runtime\python.exe -B tools\bootstrap.py --install`
 (senza `--no-training`).
 

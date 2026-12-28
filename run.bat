@@ -8,11 +8,14 @@ set "PY=%ROOT%runtime\pythonw.exe"
 if not exist "%PY%" set "PY=%ROOT%.venv\Scripts\pythonw.exe"
 if not exist "%PY%" (
     echo.
-    echo Runtime non installato.
-    echo Esegui prima setup.bat, poi riprova con run.bat.
-    echo.
-    pause
-    exit /b 1
+    echo Runtime non installato: avvio la configurazione automatica...
+    call "%~dp0setup.bat" --no-pause
+    if errorlevel 1 (
+        echo.
+        echo Configurazione non riuscita: rivedi il messaggio sopra.
+        pause
+        exit /b 1
+    )
 )
 
 start "" "%PY%" "%ROOT%launch.py" %*

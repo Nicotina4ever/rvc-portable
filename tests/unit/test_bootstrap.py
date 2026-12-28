@@ -16,6 +16,13 @@ def test_torch_variant_and_index(monkeypatch):
     monkeypatch.setattr(bootstrap.sys, "platform", "win32")
     assert bootstrap._torch_index(SimpleNamespace(profile="cpu")) == "https://download.pytorch.org/whl/cpu"
     assert bootstrap._torch_index(SimpleNamespace(profile="cuda118")) == "https://download.pytorch.org/whl/cu118"
+    assert bootstrap._torch_index(SimpleNamespace(profile="cuda128")) == "https://download.pytorch.org/whl/cu128"
+    monkeypatch.setattr(bootstrap, "_nvidia_auto_profile", lambda: "cuda118")
+    assert bootstrap._torch_index(SimpleNamespace(profile="auto")) == "https://download.pytorch.org/whl/cu118"
+    monkeypatch.setattr(bootstrap, "_nvidia_auto_profile", lambda: "cuda128")
+    assert bootstrap._torch_index(SimpleNamespace(profile="auto")) == "https://download.pytorch.org/whl/cu128"
+    monkeypatch.setattr(bootstrap, "_nvidia_auto_profile", lambda: "cpu")
+    assert bootstrap._torch_index(SimpleNamespace(profile="auto")) == "https://download.pytorch.org/whl/cpu"
 
 
 def test_profile_validation(monkeypatch):

@@ -10,6 +10,7 @@ rem  Uso:
 rem    setup.bat               installa e verifica (pausa finale)
 rem    setup.bat --no-pause    per script/CI
 rem    setup.bat --profile cpu --no-training
+rem    setup.bat --no-models       salta il download dei modelli TTS/QA iniziali
 rem
 rem  Variabili utente opzionali:
 rem    RVC_RUNTIME_ZIP         usa un archivio locale invece del download
@@ -24,12 +25,15 @@ set "PY=%ROOT%\runtime\python.exe"
 
 if not defined RVC_NO_PAUSE set "RVC_NO_PAUSE=0"
 if not defined RVC_NO_TRAINING set "RVC_NO_TRAINING=0"
+if not defined RVC_NO_MODELS set "RVC_NO_MODELS=0"
+if not defined RVC_PROFILE set "RVC_PROFILE=auto"
 set "RVC_FORCE_INSTALL=0"
 :parse_args
 if "%~1"=="" goto args_done
 if /i "%~1"=="--no-pause" set "RVC_NO_PAUSE=1"
 if /i "%~1"=="--no-training" set "RVC_NO_TRAINING=1"
 if /i "%~1"=="--no-training" set "RVC_FORCE_INSTALL=1"
+if /i "%~1"=="--no-models" set "RVC_NO_MODELS=1"
 if /i "%~1"=="--profile" set "RVC_PROFILE=%~2"
 if /i "%~1"=="--profile" set "RVC_FORCE_INSTALL=1"
 if /i "%~1"=="--profile" shift
@@ -77,6 +81,40 @@ if defined RVC_RUNTIME_SHA256 set "RUNTIME_SHA256=%RVC_RUNTIME_SHA256%"
 if defined RVC_RUNTIME_PARTS set "RUNTIME_PARTS=%RVC_RUNTIME_PARTS%"
 if defined RUNTIME_WINDOWS_PARTS set "RUNTIME_PARTS=%RUNTIME_WINDOWS_PARTS%"
 if "%RUNTIME_PARTS%"=="" set "RUNTIME_PARTS=1"
+
+rem Rilevamento hardware per il primo avvio: NVIDIA -> CUDA 11.8, altrimenti CPU.
+rem AMD/Intel/NPU non hanno un backend RVC dedicato: si usa CPU.
+if /i "%RVC_PROFILE%"=="cpu" (
+    set "RUNTIME_URL="
+    echo Profilo CPU: runtime creato dai requirements, niente archivio CUDA.
+)
+if /i "%RVC_PROFILE%"=="cuda128" (
+    set "RUNTIME_URL="
+    echo Profilo CUDA 12.8: runtime creato dai requirements ^(RTX 50/Hopper^).
+)
+if /i "%RVC_PROFILE%"=="auto" (
+    where nvidia-smi >nul 2>nul
+    if errorlevel 1 (
+        set "RVC_PROFILE=cpu"
+        set "RUNTIME_URL="
+        echo GPU NVIDIA non rilevata: uso il profilo CPU ^(AMD/Intel/NPU -> CPU^).
+    ) else (
+        set "RVC_CC="
+        for /f "usebackq tokens=1" %%C in (`nvidia-smi --query-gpu=compute_cap --format=csv,noheader,nounits 2^>nul`) do if not defined RVC_CC set "RVC_CC=%%C"
+        if defined RVC_CC (
+            for /f "tokens=1 delims=." %%M in ("!RVC_CC!") do set "RVC_MAJOR=%%M"
+            if !RVC_MAJOR! GEQ 9 (
+                set "RVC_PROFILE=cuda128"
+                set "RUNTIME_URL="
+                echo GPU NVIDIA Blackwell/Hopper rilevata: runtime CUDA 12.8 creato dai requirements.
+            ) else (
+                echo GPU NVIDIA rilevata: uso il runtime CUDA 11.8.
+            )
+        ) else (
+            echo GPU NVIDIA rilevata: uso il runtime CUDA 11.8.
+        )
+    )
+)
 
 set "ARCHIVE="
 if not defined RVC_RUNTIME_ZIP goto choose_source
@@ -218,6 +256,15 @@ echo.
 echo Pesi base training saltati: opzione --no-training.
 
 :skip_training
+if "%RVC_NO_MODELS%"=="1" goto skip_models
+echo.
+echo Download dei modelli TTS/QA di base (Qwen3-TTS Base, LFM3, runtime llama)...
+"%PY%" -B "%ROOT%\tools\install_components.py" --component qwen3-tts-base-1.7b --component lfm3-audio-2b-q8 --component llama-runtime-win-x64
+if errorlevel 1 (
+    echo.
+    echo AVVISO: modelli TTS/QA non scaricati. Potrai scaricarli dalla vista Spazio.
+)
+:skip_models
 "%PY%" -B -m app --doctor
 if errorlevel 1 (
     echo.
