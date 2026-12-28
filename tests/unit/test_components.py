@@ -131,3 +131,13 @@ def test_catalog_contains_default_pack():
     assert comp["archive"]["sha256"] and comp["archive"]["size"] > 0
     names = {item["name"] for item in comp["files"]}
     assert names == {"f0G48k.pth", "f0D48k.pth", "G48k.pth", "D48k.pth"}
+
+
+def test_llama_runtime_archive_is_single_file():
+    from app.components import load_catalog
+
+    catalog = load_catalog()
+    archive = catalog["components"]["llama-runtime-win-x64"]["archive"]
+    assert "parts" not in archive
+    assert archive["size"] == 670877616
+    assert archive["sha256"] == "9e05d45c5dc36d65f30d7c8663e930d5a508e251073029e17029a4ee0238044b"

@@ -4,6 +4,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 
 ## [Unreleased]
 
+### Aggiunto (profili runtime)
+
+- Profili di installazione espliciti: `--profile cpu` (torch CPU), `--profile cuda118`
+  (Windows/Linux NVIDIA; default Windows), `--profile auto` (PyPI su Linux/macOS),
+  `--profile mps` (solo macOS, Metal); il bootstrap sostituisce la variante di torch se
+  già presente. `setup.bat` accetta `--profile` e `--no-training`.
+- `--no-training`: salta `requirements/training.txt` (`matplotlib`) e i pesi training;
+  `setup.bat` non scarica `training-pretrained-v2-48k`. Si può completare dopo con
+  `tools/bootstrap.py --install` e il download del componente dalla UI.
+- `bootstrap.py --check` riporta anche se il training è installato.
+- Modelli TTS/QA/runtime e pesi training: download e rimozione singola dal catalogo
+  `/api/components` (vista **Spazio e manutenzione**, vista Voce, vista Addestramento);
+  corretto il messaggio dei MB liberati dopo una rimozione.
+- Catalogo **1.5.1**: `llama-runtime-win-x64` punta all'archivio completo pubblicato
+  nella release `runtime-components-v1.0` (niente più parti `.001` mancanti, download 404
+  su installazione pulita).
+
 ### Pulizia
 
 - `tools/cleanup_project.py`: nuovi artefatti rigenerabili (`data/tmp`, `_smoke312`,

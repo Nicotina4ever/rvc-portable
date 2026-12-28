@@ -20,13 +20,20 @@ QA e training. Tutto resta nella cartella di download: niente Python di sistema,
 
 1. scarica Python 3.12 portatile (python-build-standalone, ~40 MB) in `.tmp\setup\` e lo
    estrae in `runtime\`;
-2. installa `requirements\base.txt` + `requirements\runtime.txt` + `requirements\extras.txt`
-   (torch 2.7.1 CUDA 11.8, transformers 4.57.3, RVC 3.12, TTS): circa 4 GB di download;
+2. installa `requirements\base.txt` + `runtime.txt` + `extras.txt` (e `training.txt` con
+   matplotlib, salvo `--no-training`): torch 2.7.1 CUDA 11.8, transformers
+   4.57.3, RVC 3.12, TTS; circa 4 GB di download (molto meno con `--profile cpu`);
 3. scarica gli asset RVC 3.12 (HuBERT/RMVPE, ~370 MB) in `models\rvc312-base\`;
-4. scarica i pesi base del training (v2 48 kHz) in `models\training\`;
+4. scarica i pesi base del training (v2 48 kHz) in `models\training\` (saltato con `--no-training`);
 5. verifica l'ambiente e lancia la diagnostica.
 
 Chi preferisce può usare un archivio runtime già pronto (vedi *Installazione offline*).
+
+Dopo l'installazione i **modelli TTS/QA non sono inclusi**: si scaricano (e si rimuovono)
+dalla vista **Spazio e manutenzione** dell'app. Per LFM3-Audio servono sia
+`lfm3-audio-2b-q8` sia `llama-runtime-win-x64`; per gli altri motori basta il rispettivo
+modello. I pesi training (`training-pretrained-v2-48k`) sono scaricati da `setup.bat` salvo
+`--no-training`.
 
 ## Installazione in 3 passi
 
@@ -46,6 +53,20 @@ cd /d "D:\App\RVC-Portable"
 setup.bat
 run.bat
 ```
+
+### Profili runtime e training opzionale
+
+```bat
+setup.bat --profile cpu                :: solo CPU (torch CPU, download ridotto)
+setup.bat --profile cuda118            :: NVIDIA CUDA 11.8 (default / auto)
+setup.bat --profile cpu --no-training  :: CPU + niente matplotlib/pesi training
+```
+
+Su un runtime già installato, `setup.bat --profile cpu` (o `cuda118`) cambia la variante
+di torch; `--no-training` salta l'installazione dei pacchetti/pesi training. Il profilo
+`cpu` funziona per conversione e TTS; l'addestramento richiede una GPU NVIDIA con CUDA.
+Per ripristinare il training in un secondo momento: `runtime\python.exe -B tools\bootstrap.py --install`
+(senza `--no-training`).
 
 ### Configurazione iniziale nell'app
 
@@ -71,7 +92,8 @@ I modelli vanno in `Modelli/` (puoi anche puntare a un'altra cartella dalla UI).
   ```
 
 - `setup.bat` riconosce anche `RVC_RUNTIME_URL`, `RVC_RUNTIME_SHA256`, `RVC_PYTHON_URL`
-  (archivio Python alternativo) e `RVC_PROFILE` (`cpu` per torch CPU, `auto` = CUDA 11.8).
+  (archivio Python alternativo), `RVC_PROFILE` (`cpu` per torch CPU, `auto` = CUDA 11.8)
+  e `RVC_NO_TRAINING=1`.
 
 ## Verifica
 
@@ -92,7 +114,8 @@ runtime\python.exe -B tools\bootstrap.py --install
 
 Se `setup.bat` trova `runtime\` già presente esegue solo la verifica: per aggiornare le
 dipendenze usa il comando `bootstrap.py --install` qui sopra (reinstalla i requirements nel
-runtime esistente). `data/` e `Modelli/` non vengono toccati.
+runtime esistente); `setup.bat --profile ...` o `--no-training` aggiornano il profilo anche
+se il runtime esiste. `data/` e `Modelli/` non vengono toccati.
 
 ## Debug
 

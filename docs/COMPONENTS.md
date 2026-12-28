@@ -7,9 +7,9 @@ ogni voce dichiara versione, famiglia, licenza, file, URL, dimensione e SHA-256.
 
 | Componente | Contenuto | Installazione |
 |---|---|---|
-| `training-pretrained-v2-48k` | `f0G48k.pth`, `f0D48k.pth`, `G48k.pth`, `D48k.pth` | **incluso**: lo scarica `setup.bat`; unico pacchetto, per addestrare v2 a 48 kHz con o senza F0 |
+| `training-pretrained-v2-48k` | `f0G48k.pth`, `f0D48k.pth`, `G48k.pth`, `D48k.pth` | **opzionale**: lo scarica `setup.bat` (saltato con `--no-training`); per addestrare v2 a 48 kHz con o senza F0 |
 
-## Motori TTS e QA (catalogo 1.5.0)
+## Motori TTS e QA (catalogo 1.5.1)
 
 | Componente | Contenuto | Percorso |
 |---|---|---|
@@ -51,9 +51,16 @@ runtime\python.exe -B tools\install_components.py --remove training-pretrained-v
 
 ## In RVC Portable
 
-Nella sezione **Addestramento → Prerequisiti** ogni pacchetto mostra stato e dimensione.
-I pulsanti **Scarica** e **Rimuovi** usano le API `/api/components`. La rimozione libera lo
-spazio dei file elencati nel marcatore e non tocca i modelli in `Modelli/`.
+Su un'installazione nuova i modelli TTS/QA sono tutti da scaricare (nessuno è incluso nel
+runtime): per LFM3 scarica anche `llama-runtime-win-x64`.
+
+Nella vista **Spazio e manutenzione** ogni componente del catalogo mostra stato, dimensione
+e i pulsanti **Scarica**/**Rimuovi** (API `/api/components`); la vista **Addestramento** e la
+vista **Voce** offrono gli stessi pulsanti per i rispettivi modelli. I modelli si possono
+scaricare e rimuovere singolarmente in qualsiasi momento (se non ci sono job/training attivi);
+la rimozione libera lo spazio dei file elencati nel marcatore e non tocca i modelli in `Modelli/`.
+Gli asset base RVC 3.12 (HuBERT/RMVPE) sono invece scaricati automaticamente in
+`models/rvc312-base` dal bootstrap o al primo uso.
 
 ## Licenze
 

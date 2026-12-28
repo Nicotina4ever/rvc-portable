@@ -1,5 +1,5 @@
 # Runtime unificato Python 3.12: motore RVC 3.12 (transformers, senza fairseq),
-# TTS Qwen3/Chatterbox/Audio8/LFM, training e QA.
+# TTS Qwen3/Chatterbox/Audio8/LFM e QA. L'addestramento aggiunge training.txt.
 # Tutte wheel (sox e jaconv sono sdist puri). Torch: cu118 su Windows/Linux NVIDIA,
 # PyPI su macOS (MPS). I pin interni di chatterbox-tts/qwen-tts sono superati:
 # le loro dipendenze vere sono qui sotto e i due pacchetti stanno in extras.txt.
@@ -30,7 +30,6 @@ PyYAML==6.0.5
 tqdm==4.70.2
 regex==2026.12.28
 pillow==13.0.0
-matplotlib==3.11.2
 importlib-metadata==8.7.1
 # resemble-perth (watermark Chatterbox) importa pkg_resources, rimosso da setuptools 81+
 setuptools==80.10.2

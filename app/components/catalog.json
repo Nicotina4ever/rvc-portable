@@ -1,5 +1,5 @@
 {
-  "catalog_version": "1.5.0",
+  "catalog_version": "1.5.1",
   "components": {
     "audio8-realistic-air": {
       "family": "",
@@ -171,15 +171,8 @@
     },
     "llama-runtime-win-x64": {
       "archive": {
-        "parts": [
-          {
-            "name": "RVC-Portable-llama-runtime-win-x64.zip.001",
-            "sha256": "d3b9f054f5cb7b9ceeb83b465c4a939e29867aca6f60011825b26f58d1eb9fbd",
-            "size": 847730918
-          }
-        ],
-        "sha256": "d3b9f054f5cb7b9ceeb83b465c4a939e29867aca6f60011825b26f58d1eb9fbd",
-        "size": 847730918,
+        "sha256": "9e05d45c5dc36d65f30d7c8663e930d5a508e251073029e17029a4ee0238044b",
+        "size": 670877616,
         "url": "https://github.com/Nicotina4ever/rvc-portable/releases/download/runtime-components-v1.0/RVC-Portable-llama-runtime-win-x64.zip"
       },
       "family": "",

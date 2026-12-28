@@ -66,9 +66,8 @@ chmod +x setup.sh run.sh run.command setup.command
 
 1. controlla Python 3.12;
 2. crea `runtime/` come virtualenv Python 3.12;
-3. installa `requirements/base.txt` e `requirements/runtime.txt` (torch 2.7.1 da PyPI con
-   MPS, transformers 4.57.3, RVC 3.12, training) e `requirements/extras.txt` (Chatterbox,
-   Qwen3-TTS);
+3. installa `requirements/base.txt`, `runtime.txt`, `training.txt` e `extras.txt`: torch 2.7.1
+   da PyPI con MPS, transformers 4.57.3, RVC 3.12, training e TTS (Chatterbox, Qwen3-TTS);
 4. scarica gli asset RVC 3.12 (HuBERT/RMVPE) in `models/rvc312-base`;
 5. verifica import e motore.
 
@@ -76,6 +75,8 @@ Opzioni:
 
 ```bash
 ./setup.sh --profile cpu       # torch CPU
+./setup.sh --profile mps       # default su macOS (PyPI con Metal/MPS)
+./setup.sh --no-training       # niente matplotlib/pesi training (training non usabile)
 ./setup.sh --offline wheelhouse/   # installazione offline da wheel locali
 ```
 

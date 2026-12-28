@@ -75,6 +75,7 @@ export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 "$PY" -m pip install --upgrade pip wheel setuptools
 "$PY" -m pip install -r requirements/base.txt
 "$PY" -m pip install -r requirements/runtime.txt
+"$PY" -m pip install -r requirements/training.txt
 "$PY" -m pip install --no-deps -r requirements/extras.txt
 # chatterbox-tts dichiara pin interni piu' vecchi (torch 2.6, transformers 4.46): non bloccanti.
 "$PY" -m pip check || true

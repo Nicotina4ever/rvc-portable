@@ -123,6 +123,10 @@ Su macOS/Linux: `./setup.sh` e `./run.sh`.
 Aggiornando il runtime in futuro, cambia `--tag` (es. `runtime-v3.2.1`) e rilancia il comando:
 `install.conf` verrà aggiornato con il nuovo hash.
 
+La release **`runtime-components-v1.0`** ospita `RVC-Portable-llama-runtime-win-x64.zip`
+(contenuto `runtime/llama/`), scaricato dal componente omonimo del catalogo. Se aggiorni i
+binari llama ricrea l'archivio e aggiorna `sha256`/`size` in `app/components/catalog.json`.
+
 Il lock del runtime unificato Windows è `requirements/locks/windows-py312-runtime.txt`
 (rigenerabile con `runtime\python.exe -m pip freeze`). Se `RUNTIME_WINDOWS_URL` in
 `install.conf` è vuoto, `setup.bat` costruisce il runtime nella cartella; se contiene l'URL

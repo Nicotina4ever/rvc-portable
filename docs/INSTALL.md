@@ -79,6 +79,8 @@ Opzioni utili:
 ```bash
 ./setup.sh --profile cpu       # forza CPU (nessuna GPU)
 ./setup.sh --profile cuda118   # Linux con NVIDIA CUDA 11.8
+./setup.sh --profile mps       # macOS: Metal/MPS (sperimentale per RVC)
+./setup.sh --no-training       # salta matplotlib e i pesi training
 ./setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```
 

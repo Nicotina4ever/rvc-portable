@@ -1,0 +1,3 @@
+# Pacchetti necessari solo all'addestramento (saltati con --no-training).
+# Il resto di torch/transformers/librosa/scikit-learn/faiss e' gia' in runtime.txt.
+matplotlib==3.11.2

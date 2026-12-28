@@ -49,6 +49,7 @@ Dettagli completi: [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md).
 | `python_version` | versione Python non 3.12 | interprete sbagliato | usa il runtime creato da `setup.bat`/`setup.sh` (Python 3.12) |
 | `torch` | `torch 2.7.1` | runtime aggiornato per errore | reinstalla con `tools/bootstrap.py --install` |
 | `base_models` | pesi mancanti/troncati | download interrotto o cartella spostata | ripristina `models/rvc312-base/{hubert_base,rmvpe}` (rilancia `setup.bat` o il bootstrap) |
+| Addestramento non parte | manca `matplotlib` o i pesi training | hai installato con `--no-training`: rilancia `tools/bootstrap.py --install` e scarica il componente `training-pretrained-v2-48k` |
 | `cuda` | `False` | driver assenti/vecchi | aggiorna i driver NVIDIA; l'app funziona su CPU |
 | — | "CUDA out of memory" | VRAM insufficiente | chiudi altri programmi GPU; un solo job alla volta; usa un modello più piccolo |
 

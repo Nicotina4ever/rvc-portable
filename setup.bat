@@ -9,18 +9,49 @@ rem
 rem  Uso:
 rem    setup.bat               installa e verifica (pausa finale)
 rem    setup.bat --no-pause    per script/CI
+rem    setup.bat --profile cpu --no-training
 rem
 rem  Variabili utente opzionali:
 rem    RVC_RUNTIME_ZIP         usa un archivio locale invece del download
 rem    RVC_RUNTIME_URL         URL alternativo dell'archivio
 rem    RVC_RUNTIME_SHA256      hash alternativo
 rem    RVC_TRAINING_PACK      zip locale dei pesi base training (v2 48k)
+rem    RVC_PROFILE             auto (default, CUDA 11.8) | cpu | cuda118
+rem    RVC_NO_TRAINING=1       salta pacchetti e pesi del training
 rem ==========================================================================
 set "ROOT=%CD%"
 set "PY=%ROOT%\runtime\python.exe"
+
+if not defined RVC_NO_PAUSE set "RVC_NO_PAUSE=0"
+if not defined RVC_NO_TRAINING set "RVC_NO_TRAINING=0"
+set "RVC_FORCE_INSTALL=0"
+:parse_args
+if "%~1"=="" goto args_done
+if /i "%~1"=="--no-pause" set "RVC_NO_PAUSE=1"
+if /i "%~1"=="--no-training" set "RVC_NO_TRAINING=1"
+if /i "%~1"=="--no-training" set "RVC_FORCE_INSTALL=1"
+if /i "%~1"=="--profile" set "RVC_PROFILE=%~2"
+if /i "%~1"=="--profile" set "RVC_FORCE_INSTALL=1"
+if /i "%~1"=="--profile" shift
+shift
+goto parse_args
+:args_done
+
 if not exist "%ROOT%\.tmp\setup" mkdir "%ROOT%\.tmp\setup" >nul 2>&1
 
-if exist "%PY%" goto verify
+if not exist "%PY%" goto fresh_install
+if not "%RVC_FORCE_INSTALL%"=="1" goto verify
+set "RVC_INSTALL_PROFILE=auto"
+if defined RVC_PROFILE set "RVC_INSTALL_PROFILE=%RVC_PROFILE%"
+echo.
+echo Aggiornamento profilo runtime ^(profilo %RVC_INSTALL_PROFILE%, no-training=%RVC_NO_TRAINING%^)...
+set "BOOT_ARGS="
+if "%RVC_NO_TRAINING%"=="1" set "BOOT_ARGS=--no-training"
+"%PY%" -B "%ROOT%\tools\bootstrap.py" --install --profile %RVC_INSTALL_PROFILE% %BOOT_ARGS%
+if errorlevel 1 goto fail
+goto verify
+
+:fresh_install
 
 echo.
 echo ============================================================
@@ -170,6 +201,7 @@ if errorlevel 1 (
     goto fail
 )
 
+if "%RVC_NO_TRAINING%"=="1" goto no_training
 echo.
 echo Installazione dei pesi base per l'addestramento (v2 48 kHz)...
 "%PY%" -B "%ROOT%\tools\install_components.py" --component training-pretrained-v2-48k
@@ -179,7 +211,13 @@ if errorlevel 1 (
     echo Componenti, oppure rilanciare setup.bat con connessione attiva.
     goto fail
 )
+goto skip_training
 
+:no_training
+echo.
+echo Pesi base training saltati: opzione --no-training.
+
+:skip_training
 "%PY%" -B -m app --doctor
 if errorlevel 1 (
     echo.
@@ -192,7 +230,7 @@ echo ============================================================
 echo  Installazione completata. Avvia l'app con: run.bat
 echo ============================================================
 echo.
-if /i "%~1"=="--no-pause" exit /b 0
+if "%RVC_NO_PAUSE%"=="1" exit /b 0
 pause
 exit /b 0
 
@@ -239,9 +277,11 @@ rmdir /s /q "%PBS_DIR%" >nul 2>&1
 del /f /q "%PY_ARCHIVE%" >nul 2>&1
 set "RVC_INSTALL_PROFILE=auto"
 if defined RVC_PROFILE set "RVC_INSTALL_PROFILE=%RVC_PROFILE%"
-echo Installazione dipendenze nel runtime unificato ^(torch CUDA 11.8, RVC 3.12, TTS^)...
+echo Installazione dipendenze nel runtime unificato ^(profilo %RVC_INSTALL_PROFILE%, RVC 3.12, TTS^)...
 echo Puo' richiedere alcuni minuti e ~4 GB di download.
-"%PY%" -B "%ROOT%\tools\bootstrap.py" --install --profile %RVC_INSTALL_PROFILE%
+set "BOOT_ARGS="
+if "%RVC_NO_TRAINING%"=="1" set "BOOT_ARGS=--no-training"
+"%PY%" -B "%ROOT%\tools\bootstrap.py" --install --profile %RVC_INSTALL_PROFILE% %BOOT_ARGS%
 if errorlevel 1 (
     echo.
     echo ERRORE: installazione delle dipendenze non riuscita. Controlla la connessione e rilancia setup.bat.
@@ -256,6 +296,6 @@ goto fail
 :fail
 echo.
 echo Installazione non completata.
-if /i "%~1"=="--no-pause" exit /b 1
+if "%RVC_NO_PAUSE%"=="1" exit /b 1
 pause
 exit /b 1

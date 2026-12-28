@@ -58,7 +58,7 @@ Variabili d'ambiente utili: `RVC_TTS_PYTHON` (forza l'interprete), `RVC_TTS_WORK
 
 ## Componenti e spazio
 
-I pesi sono componenti del catalogo (`app/components/catalog.json`, versione **1.5.0**),
+I pesi sono componenti del catalogo (`app/components/catalog.json`, versione **1.5.1**),
 scaricabili e rimovibili dall'app; ogni file ha URL, dimensione e SHA-256:
 
 | Componente | Contenuto | Percorso |

@@ -108,7 +108,7 @@ export const storageView = {
                   if (!ok) return;
                   try {
                     const res = await endpoints.componentRemove(item.id);
-                    toast.success(t("components.removed", { mb: formatBytes(res.component ? 0 : 0) }));
+                    toast.success(t("components.removed", { mb: formatBytes(res.component ? res.component.freed_bytes : 0) }));
                     await load();
                   } catch (err) { toast.error(err); }
                 },

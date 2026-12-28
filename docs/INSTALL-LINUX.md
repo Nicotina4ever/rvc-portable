@@ -23,8 +23,9 @@ chmod +x setup.sh run.sh
 ```
 
 Il bootstrap crea `runtime/` (venv Python 3.12) con il **runtime unificato**: installa
-`requirements/base.txt`, `runtime.txt` ed `extras.txt` (torch 2.7.1, transformers 4.57.3,
-RVC 3.12 senza fairseq, TTS Qwen3/Chatterbox/Audio8), scarica gli asset RVC 3.12
+`requirements/base.txt`, `runtime.txt`, `extras.txt` e `training.txt` (matplotlib; salta con
+`--no-training`): torch 2.7.1, transformers 4.57.3, RVC 3.12 senza
+fairseq, TTS Qwen3/Chatterbox/Audio8; scarica gli asset RVC 3.12
 (HuBERT/RMVPE) in `models/rvc312-base` e verifica il motore.
 
 Opzioni:
@@ -33,6 +34,7 @@ Opzioni:
 ./setup.sh --profile cpu           # nessuna GPU (torch CPU)
 ./setup.sh --profile cuda118       # NVIDIA CUDA 11.8
 ./setup.sh --profile auto          # PyPI (CUDA 12 per torch)
+./setup.sh --profile cpu --no-training  # niente matplotlib/pesi training
 ./setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```
 

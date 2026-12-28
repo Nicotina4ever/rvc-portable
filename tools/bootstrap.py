@@ -7,6 +7,7 @@ Uso:
     python tools/bootstrap.py --check
     python tools/bootstrap.py --install
     python tools/bootstrap.py --install --profile cpu
+    python tools/bootstrap.py --install --profile cpu --no-training
     python tools/bootstrap.py --restore "Progetto/archivio.zip"
     python tools/bootstrap.py --dev
 """
@@ -48,6 +49,7 @@ out["transformers"] = spec("transformers") is not None
 out["qwen_tts"] = spec("qwen_tts") is not None
 out["chatterbox"] = spec("chatterbox") is not None
 out["rvc312"] = os.path.isfile(os.path.join(os.getcwd(), "app", "rvc312", "worker.py"))
+out["training"] = spec("matplotlib") is not None
 try:
     import torch
     out["torch"] = torch.__version__
@@ -155,6 +157,7 @@ def _human(report: dict) -> str:
         lines.append("%-16s %s" % ("python runtime:", probe.get("python", "?")))
         lines.append("%-16s %s" % ("torch:", probe.get("torch") or probe.get("torch_error", "?")))
         lines.append("%-16s %s" % ("cuda:", "si" if probe.get("cuda") else "no"))
+        lines.append("%-16s %s" % ("training:", "si" if probe.get("training") else "no (--no-training)"))
         if probe.get("gpu"):
             lines.append("%-16s %s" % ("gpu:", probe["gpu"]))
         models = probe.get("base_models") or {}
@@ -206,6 +209,32 @@ def _torch_index(args) -> str:
     return ""
 
 
+def _validate_profile(profile: str) -> None:
+    if profile == "mps" and sys.platform != "darwin":
+        raise SystemExit("Il profilo mps e' supportato solo su macOS (Metal); usa --profile cpu o cuda118.")
+    if profile == "cuda118" and sys.platform == "darwin":
+        raise SystemExit("CUDA non e' disponibile su macOS: usa --profile mps oppure cpu.")
+
+
+def _installed_torch_version(python: str) -> str:
+    try:
+        completed = subprocess.run(
+            [python, "-c", "import importlib.metadata as m; print(m.version('torch'))"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except Exception:
+        return ""
+    return completed.stdout.strip() if completed.returncode == 0 else ""
+
+
+def _torch_variant(index: str) -> str:
+    if index.endswith("/cpu"):
+        return "+cpu"
+    if index.endswith("/cu118"):
+        return "+cu118"
+    return ""
+
+
 def ensure_base_models(python: str) -> int:
     """Scarica gli asset RVC 3.12 (HuBERT Transformers e RMVPE) in models/rvc312-base."""
     env = dict(os.environ)
@@ -228,6 +257,7 @@ def _ensure_windows_root_pth(python: str) -> None:
 def install_runtime_packages(python: str, args) -> int:
     base = os.path.join(ROOT, "requirements", "base.txt")
     runtime = os.path.join(ROOT, "requirements", "runtime.txt")
+    training = os.path.join(ROOT, "requirements", "training.txt")
     extras = os.path.join(ROOT, "requirements", "extras.txt")
     wheelhouse = ""
     if args.offline:
@@ -238,9 +268,22 @@ def install_runtime_packages(python: str, args) -> int:
     _run([python, "-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools"])
     _run(common + ["-r", base])
     index = "" if args.offline else _torch_index(args)
+    torch_packages = ["torch==2.7.1", "torchaudio==2.7.1", "torchvision==0.22.1"]
     if index:
-        _run(common + ["--index-url", index, "torch==2.7.1", "torchaudio==2.7.1", "torchvision==0.22.1"])
+        installed = _installed_torch_version(python)
+        wanted = _torch_variant(index)
+        if not installed:
+            _run(common + ["--index-url", index] + torch_packages)
+        elif wanted and wanted not in installed:
+            print("torch %s presente: passo alla variante %s" % (installed, wanted), flush=True)
+            _run(common + ["--force-reinstall", "--no-deps", "--index-url", index] + torch_packages)
+        else:
+            print("torch %s gia' presente" % installed, flush=True)
     _run(common + ["-r", runtime])
+    if getattr(args, "no_training", False):
+        print("Addestramento saltato (--no-training): niente matplotlib extra.", flush=True)
+    else:
+        _run(common + ["-r", training])
     _run(common + ["--no-deps", "-r", extras])
     _ensure_windows_root_pth(python)
     ensure_base_models(python)
@@ -340,7 +383,12 @@ def main(argv=None) -> int:
         "--profile",
         choices=("auto", "cpu", "cuda118", "mps"),
         default="auto",
-        help="profilo acceleratore (POSIX)",
+        help="profilo acceleratore: cpu, cuda118, mps (solo macOS), auto",
+    )
+    parser.add_argument(
+        "--no-training",
+        action="store_true",
+        help="non installare i pacchetti solo-training (matplotlib)",
     )
     parser.add_argument("--offline", default=None, help="wheelhouse locale per install offline")
     parser.add_argument("--restore", default=None, help="archivio storico da cui ripristinare runtime (Windows)")
@@ -350,6 +398,7 @@ def main(argv=None) -> int:
     if args.dev:
         return install_dev(args)
     if args.install:
+        _validate_profile(args.profile)
         return install_windows(args) if IS_WINDOWS else install_posix(args)
     return check(json_output=args.json)
 

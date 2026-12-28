@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # RVC Portable - setup/verifica ambiente (Linux/macOS). Runtime unificato: Python 3.12.
 #
-#   ./setup.sh                  installa (torch cu118 su Linux, PyPI/MPS su macOS)
+#   ./setup.sh                  installa (Linux: torch PyPI/CUDA 12; macOS: PyPI/MPS)
 #   ./setup.sh --profile cpu    forza CPU (torch CPU)
 #   ./setup.sh --profile cuda118
+#   ./setup.sh --profile cpu --no-training   niente matplotlib/pesi training
 #   ./setup.sh --check          solo verifica
 set -euo pipefail
 cd "$(dirname "$0")"

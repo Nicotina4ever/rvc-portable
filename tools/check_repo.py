@@ -44,6 +44,7 @@ REQUIRED_FILES = [
     "docs/PUBLISHING.md",
     "requirements/base.txt",
     "requirements/runtime.txt",
+    "requirements/training.txt",
     "requirements/extras.txt",
     "tools/bootstrap.py",
     "tools/build_runtime_asset.py",

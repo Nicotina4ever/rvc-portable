@@ -88,6 +88,9 @@ Guida completa: **[docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md)**.
   quattro motori (Qwen3-TTS 1.7B, Chatterbox Multilingual, Audio8 Realistic-Air 0.6B,
   LFM3-Audio 2B TTS) con clonazione, tag/emozioni, voci pronte e profili hardware A/B; QA LFM,
   kit di 3 sample, rolling tail, conversione RVC ed esportazione. Guida: [docs/MOTORI-TTS.md](docs/MOTORI-TTS.md).
+- **Modelli su richiesta**: i modelli TTS/QA, il runtime llama e i pesi training si scaricano
+  e si rimuovono dalla vista **Spazio e manutenzione** (o dai pulsanti nella vista Voce e
+  Addestramento), con verifica SHA-256. Il catalogo è in `app/components/catalog.json`.
 - **Integrazione REAPER**: azione Lua che converte gli item selezionati e li importa in una traccia
   figlia, con auto-test dei parametri su 10 s. Guida: [Reaper/README.md](Reaper/README.md).
 - **Cura del dataset**: `tools/curate_dataset.py` analizza qualità, musica, clipping e duplicati,
@@ -119,6 +122,9 @@ setup.bat     :: prepara il runtime unificato Python 3.12 in questa cartella (~4
 run.bat       :: avvia l'app senza finestra CMD
 ```
 
+Per una macchina senza GPU NVIDIA: `setup.bat --profile cpu` (torch CPU, meno download);
+per saltare training e relativi pesi: `setup.bat --no-training`.
+
 Senza git: scarica lo ZIP del repository da GitHub e scompattalo nella cartella scelta.
 Per l'installazione offline: `set "RVC_RUNTIME_ZIP=D:\Download\runtime.zip"` e poi `setup.bat`.
 Dettagli e troubleshooting: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
@@ -142,6 +148,7 @@ chmod +x setup.sh run.sh run.command setup.command
 ```
 
 Prerequisiti: solo Python **3.12**; nessuna compilazione (tutte wheel).
+Opzioni: `--profile cpu` / `--profile mps` (default macOS), `--no-training`.
 Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 
 ### Linux (x86_64)
@@ -150,12 +157,18 @@ Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/opt/rvc-portable
 cd ~/opt/rvc-portable
 chmod +x setup.sh run.sh
-./setup.sh --profile cuda118    # oppure --profile cpu / auto
+./setup.sh --profile cuda118    # oppure --profile cpu / auto; aggiungi --no-training
 ./run.sh
 ```
 
 Prerequisiti: Python 3.12 esatto; per CUDA i driver NVIDIA.
 Guida: [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
+
+**Profili runtime**: `--profile cpu` installa torch CPU; `--profile cuda118` torch CUDA 11.8
+(default su Windows); `auto` usa PyPI su Linux (CUDA 12) e macOS (MPS); `mps` è solo macOS
+(Metal, sperimentale per RVC; i worker TTS usano CPU/CUDA). `--no-training` salta
+`requirements/training.txt` (matplotlib) e i pesi base training; scikit-learn resta perché
+richiesto da librosa.
 
 ### Aggiornare
 

@@ -194,3 +194,25 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
   Qwen3-TTS CustomVoice (CPU e API GPU 2,08 s), Chatterbox con clonazione, Audio8, LFM via API;
   RVC 3.12 su CPU (3,98 s in 10,3 s) e via `reaper_helper` su GPU; training smoke completo
   (preprocess, F0, HuBERT, 1 epoca, indice).
+
+## Installazione pulita, modelli e profili (28/12/2026)
+
+- **Test da zero (Windows)**: copia pulita dei sorgenti, `setup.bat --profile cpu
+  --no-training --no-pause` → PBS Python 3.12.16, torch 2.7.1+cpu, transformers 4.57.3,
+  RVC 3.12, TTS; asset RVC 3.12 (353 MB); doctor senza errori (solo `paths` WARN perché
+  manca ancora un modello).
+- **Modelli**: da installazione pulita tutti i componenti risultano `missing`; scaricati e
+  rimossi con le API/UI: `training-pretrained-v2-48k` (0,44 GB in 24 s), `lfm3-audio-2b-q8`
+  (2,15 GB in 42 s), `llama-runtime-win-x64` (0,67 GB in 55 s). Dopo la rimozione i file
+  sono spariti e i componenti tornano `missing` (liberati 2.150 + 848 + 437 MB).
+  LFM3 TTS ha sintetizzato sulla CPU pulita (risposta audio di 30.764 byte in 29,3 s).
+- **Problema trovato e risolto**: la release `runtime-components-v1.0` non esisteva e
+  `llama-runtime-win-x64` dava 404. Ricostruito l'archivio (670.877.616 byte, SHA-256
+  `9e05d45c…`), pubblicata la release con l'asset e aggiornato il catalogo a **1.5.1**
+  (niente più parti `.001`).
+- **Profili**: `--profile cpu` installa torch `+cpu`; `--profile cuda118` CUDA 11.8 (default
+  Windows); `--profile auto` PyPI su Linux/macOS; `--profile mps` solo macOS. `setup.bat`
+  accetta `--profile` e `--no-training`; il bootstrap sostituisce la variante di torch se
+  già presente. `--no-training` salta `matplotlib` e i pesi training; `scikit-learn` resta
+  perché richiesto da librosa. MPS resta sperimentale per RVC e non usato dai worker TTS;
+  il training richiede NVIDIA CUDA. Il runtime llama è disponibile come componente Windows.

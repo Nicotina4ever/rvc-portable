@@ -100,6 +100,10 @@ Se mancano e il download è abilitato, vengono scaricati da HuggingFace
   documentate in `NOTICE.md`).
 - HuBERT: `models/rvc312-base/hubert_base/` (Transformers, stesso usato dall'inferenza RVC 3.12).
 - F0: `models/rvc312-base/rmvpe/rmvpe.pt`.
+- Il training richiede i pacchetti di `requirements/training.txt` (`matplotlib`)
+  e i pesi `training-pretrained-v2-48k`: se hai installato con `--no-training`, rilancia
+  `tools/bootstrap.py --install` (senza il flag) e scarica i pesi dalla vista **Spazio e
+  manutenzione** o da `tools/install_components.py --component training-pretrained-v2-48k`.
 - Il training gira in processi separati: un crash non blocca l'app.
 - Mentre il training è attivo, la coda di conversione viene messa in pausa per evitare OOM.
 
