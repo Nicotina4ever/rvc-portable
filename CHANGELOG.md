@@ -38,6 +38,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
   (prima il test simulava solo il percorso Windows `%LOCALAPPDATA%`).
 - CI: matrice unica Python 3.12 su Windows/Linux/macOS con `requirements/base.txt` e
   `requirements/dev.txt` (rimosso il job Python 3.9 con pin separati).
+- Bundle macOS: Python 3.12.16 (PBS `20261215`) scaricato con URL diretto, senza
+  interrogare l'API GitHub (evita i rate limit dei runner); restano gli override
+  `RVC_PBS_URL`, `RVC_PBS_TAG`, `RVC_PBS_VERSION`.
 
 ### Unificato (runtime)
 

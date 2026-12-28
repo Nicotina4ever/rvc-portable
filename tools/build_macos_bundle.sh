@@ -37,25 +37,10 @@ mkdir -p "$BUILD" dist
 echo "== Runtime Python 3.12 portabile ($ARCH) =="
 PY_URL="${RVC_PBS_URL:-}"
 if [ -z "$PY_URL" ]; then
-    PBS_TAG="${RVC_PBS_TAG:-}"
-    python3 - "$PBS_ARCH" "$PBS_TAG" > "$BUILD/pbs-url.txt" <<'PY'
-import json
-import sys
-import urllib.request
-
-arch = sys.argv[1]
-tag = sys.argv[2].strip()
-base = "https://api.github.com/repos/astral-sh/python-build-standalone/releases"
-url = base + ("/tags/%s" % tag if tag else "/latest")
-with urllib.request.urlopen(url, timeout=60) as resp:
-    data = json.load(resp)
-for asset in data.get("assets", []):
-    name = asset["name"]
-    if "cpython-3.12." in name and ("-%s-apple-darwin-install_only.tar.gz" % arch) in name:
-        print(asset["browser_download_url"])
-        break
-PY
-    PY_URL="$(cat "$BUILD/pbs-url.txt")"
+    # URL deterministico: niente API GitHub (evita i rate limit dei runner).
+    PBS_TAG="${RVC_PBS_TAG:-20261215}"
+    PBS_VERSION="${RVC_PBS_VERSION:-3.12.16}"
+    PY_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}/cpython-${PBS_VERSION}%2B${PBS_TAG}-${PBS_ARCH}-apple-darwin-install_only.tar.gz"
 fi
 if [ -z "$PY_URL" ]; then
     echo "Nessuna distribuzione Python 3.12 trovata per $ARCH (imposta RVC_PBS_URL)." >&2

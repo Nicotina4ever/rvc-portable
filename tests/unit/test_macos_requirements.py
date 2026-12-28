@@ -39,6 +39,7 @@ def test_macos_bundle_script_and_workflow():
     assert script.is_file() and workflow.is_file()
     text = script.read_text(encoding="utf-8")
     assert "python-build-standalone" in text
+    assert "20261215" in text
     assert "requirements/runtime.txt" in text
     assert "requirements/training.txt" in text
     assert "Python 3.12" in text
