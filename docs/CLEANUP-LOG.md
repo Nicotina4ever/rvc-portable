@@ -38,3 +38,17 @@ Operazioni di quarantena eseguite con `tools/quarantine.py` e `tools/trim_runtim
 
 Stato finale: `runtime/` ≈5,65 GB; `da_eliminare/` contiene tutto il resto, con
 `INVENTARIO.md` e `quarantine-manifest.json` per il ripristino.
+
+## Pulizia esterna e compattazione WSL (28/12/2026)
+
+- **WSL**: rimossi i 370 file di cache pip creati dai test del 28/12 in
+  `~/.cache/pip` (3,0 GB); conservata la cache preesistente (3,7 GB). Rimossi i file
+  temporanei di build in `/tmp` (`pbs310`, `rvcvenv`, `pwbuild`, `fsbuild`).
+- **VHDX**: `K:\wsl\ext4.vhdx` compattato con `wsl --shutdown` +
+  `wsl --manage Ubuntu-K-Drive --compact` (WSL 3.0.5): da 45 GiB a 22,2 GiB. L'impostazione
+  sparse sperimentale, provata e non necessaria, è stata riportata a `false`.
+- **Windows**: rimossa `%TEMP%\pytest-of-Nicola`; rimosse le cache Hugging Face generate dai
+  test diretti (`modules/transformers_modules` e log xet), lasciando i file preesistenti.
+- **Progetto**: eliminati `data/training/_smoke312`, `data/tmp` e `data/browser` con
+  `python tools/cleanup_project.py --apply --purge`; i nuovi artefatti sono ora elencati in
+  `tools/cleanup_project.py`, che riporta anche i residui esterni e può compattare WSL.

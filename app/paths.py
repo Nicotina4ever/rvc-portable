@@ -14,7 +14,7 @@ import os
 import sys
 import tempfile
 from dataclasses import dataclass
-from typing import Optional
+from typing import Dict, Optional
 
 APP_DIR_NAME = "NLTools"
 APP_DIR_NAME_POSIX = "nltools-rvc"
@@ -254,3 +254,26 @@ class AppPaths:
             "runtime_python": self.runtime_python,
             "platform": sys.platform,
         }
+
+
+def cache_env(
+    models_cache_dir: str,
+    tmp_dir: Optional[str] = None,
+    tmp_subdir: str = "",
+) -> Dict[str, str]:
+    """Variabili d'ambiente per tenere cache HF/Torch e temporanei nel progetto."""
+    hf_home = os.path.join(models_cache_dir, ".hf")
+    env = {
+        "HF_HOME": hf_home,
+        "HF_HUB_CACHE": os.path.join(hf_home, "hub"),
+        "HF_MODULES_CACHE": os.path.join(hf_home, "modules"),
+        "TRANSFORMERS_CACHE": os.path.join(hf_home, "transformers"),
+        "TORCH_HOME": os.path.join(models_cache_dir, ".torch"),
+        "XDG_CACHE_HOME": os.path.join(models_cache_dir, ".cache"),
+    }
+    if tmp_dir:
+        temp_root = os.path.join(tmp_dir, tmp_subdir) if tmp_subdir else tmp_dir
+        os.makedirs(temp_root, exist_ok=True)
+        env["TMP"] = temp_root
+        env["TEMP"] = temp_root
+    return env

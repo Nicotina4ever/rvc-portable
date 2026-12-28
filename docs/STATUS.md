@@ -85,12 +85,20 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
   - `--dry-run` (default): mostra il piano;
   - `--apply`: esegue;
   - `--report`: solo spazio occupato.
+  - `--purge` (con `--apply`): elimina invece di spostare in quarantena;
+  - `--external`: mostra anche i residui esterni (VHDX WSL, temporanei pytest);
+  - `--apply --external --clean-external`: elimina i temporanei pytest;
+  - `--compact-wsl Ubuntu-K-Drive`: esegue `wsl --shutdown` e
+    `wsl --manage <distro> --compact` sul VHDX (WSL 3.0+).
 - Non tocca mai `Modelli/`, `Progetto/`, `runtime/`, `Reaper/portable/` e `data/state/`.
-- Al 23/11/2026 la quarantena contiene ~**4,8 GB** (runtime 3.0.0 e artefatti di test); può essere
-  svuotata quando vuoi (la cartella `da_eliminare/` non è versionata: contiene un README locale).
-
-Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,7 GB e `Modelli/`
-2,6 GB (dati dell'utente). Il repository Git resta leggero (~2,7 MB di `.git`).
+- **Pulizia esterna (28/12/2026)**: rimossa la cache pip WSL creata dai test (3,0 GB, lasciata
+  quella preesistente di luglio); `K:\wsl\ext4.vhdx` compattato da 45 GiB a 22,2 GiB e
+  riportato non-sparse; rimossi i temporanei pytest. Cache HF/Torch e `TMP`/`TEMP` dei worker
+  RVC, TTS e training sono ora confinati in `models/.hf`, `models/.torch`, `models/.cache` e
+  `data/tmp/` (niente più scritture in `%USERPROFILE%\.cache`).
+- Spazio tipico del progetto dopo la pulizia: `runtime/` 7,1 GB, `models/` 16,6 GB (modelli
+  TTS/RVC), `Modelli/` 2,5 GB (dati dell'utente); il repository Git resta leggero (~2,8 MB di
+  `.git`). `da_eliminare/` è locale e non versionata.
 
 ## Prossimi passi consigliati
 

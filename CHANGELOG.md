@@ -4,13 +4,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 
 ## [Unreleased]
 
+### Pulizia
+
+- `tools/cleanup_project.py`: nuovi artefatti rigenerabili (`data/tmp`, `_smoke312`,
+  asset/build macOS, runtime di backup), `--purge` per eliminare senza quarantena,
+  `--external` per riportare VHDX WSL e temporanei pytest, `--clean-external` e
+  `--compact-wsl <distro>` (`wsl --shutdown` + `wsl --manage ... --compact`).
+- Cache Hugging Face/Torch e `TMP`/`TEMP` dei worker RVC, TTS e training confinati nel
+  progetto (`models/.hf`, `models/.torch`, `models/.cache`, `data/tmp`), senza scritture in
+  `%USERPROFILE%\.cache`.
+
 ### Corretto (CI)
 
 - `test_detect_dropbox_roots` ora crea l'`info.json` Dropbox anche nel percorso POSIX
   (`~/.dropbox/info.json`) e aggiorna `HOME`: la CI Linux/macOS non fallisce piu'
   (prima il test simulava solo il percorso Windows `%LOCALAPPDATA%`).
-- CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
-  non pubblica piu' Python 3.9 e il setup falliva.
+- CI: matrice unica Python 3.12 su Windows/Linux/macOS con `requirements/base.txt` e
+  `requirements/dev.txt` (rimosso il job Python 3.9 con pin separati).
 
 ### Unificato (runtime)
 

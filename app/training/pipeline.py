@@ -19,6 +19,8 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+from ..paths import cache_env
+
 VENDOR_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "rvc")
 BOOT_SCRIPT = os.path.join(VENDOR_ROOT, "_boot.py")
 MUTE_DIR = os.path.join(VENDOR_ROOT, "assets", "mute")
@@ -52,6 +54,7 @@ def resolve_python(paths) -> str:
 
 def build_env(paths, job_dir: str, exp_dir: str, assets: Dict[str, Any], nproc: int) -> Dict[str, str]:
     env = os.environ.copy()
+    env.update(cache_env(paths.models_cache_dir, paths.tmp_dir, "training"))
     parts = [VENDOR_ROOT, paths.app_root]
     existing = env.get("PYTHONPATH", "")
     if existing:

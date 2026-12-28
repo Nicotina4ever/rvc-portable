@@ -10,6 +10,7 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
+from ..paths import cache_env
 from .worker_errors import WorkerError
 
 
@@ -38,13 +39,7 @@ class TtsWorkerClient:
 
     def _env(self) -> Dict[str, str]:
         env = os.environ.copy()
-        env["HF_HOME"] = os.path.join(self.models_dir, ".hf")
-        env["HF_HUB_CACHE"] = os.path.join(self.models_dir, ".hf", "hub")
-        env["TRANSFORMERS_CACHE"] = os.path.join(self.models_dir, ".hf", "transformers")
-        env["TORCH_HOME"] = os.path.join(self.models_dir, ".torch")
-        env["XDG_CACHE_HOME"] = os.path.join(self.models_dir, ".cache")
-        env["TMP"] = os.path.join(self.tmp_dir, "tts")
-        env["TEMP"] = os.path.join(self.tmp_dir, "tts")
+        env.update(cache_env(self.models_dir, self.tmp_dir, "tts"))
         env["HF_HUB_DISABLE_TELEMETRY"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         env["CUDA_VISIBLE_DEVICES"] = self.device

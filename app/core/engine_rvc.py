@@ -36,6 +36,7 @@ import time
 from collections import deque
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from ..paths import cache_env
 from ..security import subprocess_no_window
 from . import devices
 from .engine import Engine, EngineError, EngineStatus, InferParams, InferResult
@@ -609,6 +610,7 @@ class RvcEngine(Engine):
     def _spawn_worker(self, worker_device: str, visible: Optional[str]) -> None:
         self._dispose_worker(self._proc)
         env = dict(os.environ)
+        env.update(cache_env(self.paths.models_cache_dir, self.paths.tmp_dir, "rvc"))
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONDONTWRITEBYTECODE"] = "1"
