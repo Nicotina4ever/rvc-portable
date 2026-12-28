@@ -27,14 +27,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
           - runner: macos-15-intel
             arch: x86_64
     steps:
       - uses: actions/checkout@v4
       - name: Costruisci RVC Portable.app
-        run: bash tools/build_macos_bundle.sh ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -o pipefail
+          bash tools/build_macos_bundle.sh ${{ matrix.arch }} 2>&1 | tee build-macos.log
+      - name: Dettagli errore
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f build-macos.log ]; then
+            MSG=$(tail -n 30 build-macos.log | tr '\n' '|' | cut -c1-6000)
+            echo "::error title=macOS bundle (${{ matrix.arch }})::${MSG}"
+          fi
       - name: Carica l'archivio
         uses: actions/upload-artifact@v4
         with:

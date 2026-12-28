@@ -74,7 +74,7 @@ chmod +x setup.sh run.sh run.command setup.command
 
 1. controlla Python 3.10 e gli Xcode Command Line Tools;
 2. crea `runtime/` come virtualenv Python 3.10;
-3. installa `pip<24.1`, `wheel`, `setuptools<70` e `cython<3`;
+3. installa `pip<24.1`, `wheel`, `setuptools<70` e `cython>=3`;
 4. installa `requirements/base.txt` e `requirements/engine-posix.txt` (le compilazioni di
    `fairseq` e `pyworld` usano il numpy/Cython del venv, senza isolamento);
 5. scarica i pesi base `hubert_base.pt` e `rmvpe.pt` (~350 MB, una volta sola);

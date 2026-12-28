@@ -71,7 +71,7 @@ PY="$BUILD/runtime/bin/python3"
 export PIP_DISABLE_PIP_VERSION_CHECK=1
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 "$PY" -m ensurepip --upgrade >/dev/null 2>&1 || true
-"$PY" -m pip install --upgrade "pip<24.1" wheel "setuptools<70" "cython<3"
+"$PY" -m pip install --upgrade "pip<24.1" wheel "setuptools<70" "cython>=3"
 "$PY" -m pip install -r requirements/base.txt
 "$PY" -m pip install --no-build-isolation -r requirements/engine-posix.txt
 "$PY" -m pip check

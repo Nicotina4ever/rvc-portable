@@ -282,7 +282,7 @@ def install_posix(args) -> int:
     venv_python = os.path.join(RUNTIME_DIR, "bin", "python3")
     if not os.path.isfile(venv_python):
         _run([python, "-m", "venv", RUNTIME_DIR])
-    _run([venv_python, "-m", "pip", "install", "--upgrade", "pip<24.1", "wheel", "setuptools<70", "cython<3"])
+    _run([venv_python, "-m", "pip", "install", "--upgrade", "pip<24.1", "wheel", "setuptools<70", "cython>=3"])
     base = os.path.join(ROOT, "requirements", "base.txt")
     engine = os.path.join(ROOT, "requirements", "engine-posix.txt")
     wheelhouse = ""
@@ -301,8 +301,9 @@ def install_posix(args) -> int:
         _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
     elif torch_index:
         _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
-    # --no-build-isolation: fairseq e pyworld compilano con il numpy/Cython del venv.
-    # Senza, pip isolerebbe la build con numpy 2 e Cython 3, incompatibili con i pin.
+    # --no-build-isolation: fairseq e pyworld compilano con il numpy/Cython del venv
+    # (pip isolato scaricherebbe numpy 2, incompatibile con i pin). pyworld 0.3.5
+    # richiede Cython 3 per la sintassi `with (...)`; fairseq compila anche con Cython 3.
     engine_code = _run(common + ["--no-build-isolation", "-r", engine], check=False)
     if engine_code != 0:
         print("Installazione del motore interrotta. Se fallisce la compilazione di fairseq/pyworld:")

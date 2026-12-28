@@ -16,8 +16,9 @@ Pin divisi per profilo, ricavati dal runtime verificato (non da "ultima versione
   (HuBERT) non si caricano → l'inferenza fallisce. Il doctor controlla e blocca.
 - **`fairseq == 0.12.2`** richiede `omegaconf == 2.0.6` → serve `pip < 24.1` per installare.
 - **`fairseq` e `pyworld` compilano**: servono gli Xcode Command Line Tools (macOS) o
-  `build-essential` (Linux). Il bootstrap usa `--no-build-isolation` con `cython<3` e il
-  numpy del venv; `av==12.3.0` e `soundfile==0.13.1` hanno wheel pronte (niente
+  `build-essential` (Linux). Il bootstrap usa `--no-build-isolation` con `cython>=3` e il
+  numpy del venv (`pyworld 0.3.5` vuole Cython 3; `fairseq 0.12.2` compila anche con Cython 3);
+  `av==12.3.0` e `soundfile==0.13.1` hanno wheel pronte (niente
   pkg-config né ffmpeg).
 - **Python 3.10 esatto su macOS/Linux**: `numpy 1.23.5`, `numba 0.56.4`, `llvmlite 0.39.1`
   non hanno wheel per 3.11/3.12. Da 3.12 esiste il motore RVC 3.12 (senza fairseq), ma i

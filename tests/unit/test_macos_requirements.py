@@ -31,5 +31,5 @@ def test_macos_bundle_script_and_workflow():
     assert "--no-build-isolation" in text
     assert "RVC Portable.app" in text
     yml = workflow.read_text(encoding="utf-8")
-    assert "macos-14" in yml and "macos-15-intel" in yml
+    assert "macos-15" in yml and "macos-15-intel" in yml
     assert "gh release upload" in yml

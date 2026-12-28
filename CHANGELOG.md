@@ -18,7 +18,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
   arm64/x86_64) al posto di `av==10.0.0` che compilava da sorgente, `soundfile==0.13.1`,
   aggiunto `ffmpeg-python==0.2.0`.
 - `fairseq` e `pyworld` compilano con il numpy/Cython del venv (`--no-build-isolation`,
-  `cython<3`, `setuptools<70`): serve solo Xcode Command Line Tools.
+  `cython>=3`, `setuptools<70`; `pyworld 0.3.5` richiede Cython 3, `fairseq 0.12.2` compila
+  anche con Cython 3): serve solo Xcode Command Line Tools.
 - `setup.sh` richiede Python 3.10 esatto e verifica Xcode Command Line Tools con messaggi
   operativi; i profili `cpu`/`mps` usano le wheel macOS dell'indice PyTorch.
 
@@ -27,7 +28,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - Pacchetto autonomo `RVC Portable.app`: `tools/build_macos_bundle.sh` incorpora Python
   3.10 portabile, tutte le dipendenze e la UI in un `.app` (firma ad-hoc, zip con `ditto`).
 - Workflow `.github/workflows/macos-bundle.yml`: costruisce `RVC-Portable-macOS-arm64.zip`
-  e `-x86_64.zip` (runner macos-14 e macos-15-intel) e allega lo zip alla release.
+  e `-x86_64.zip` (runner macos-15 e macos-15-intel) e allega lo zip alla release.
 - Guida [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md) aggiornata con pacchetto pronto,
   Gatekeeper, posizione di `Modelli/` e build del bundle.
 
