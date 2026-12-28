@@ -1,6 +1,144 @@
 {
-  "catalog_version": "1.4.0",
+  "catalog_version": "1.5.0",
   "components": {
+    "audio8-realistic-air": {
+      "family": "",
+      "files": [
+        {
+          "name": "codec.pth",
+          "sha256": "c310505aa11fe2f6cc63b8d3130dc7e77e73227774f5c62575769b1f47a8d048",
+          "size": 1349857559,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/codec.pth"
+        },
+        {
+          "name": "config.json",
+          "sha256": "a6a2189cb6938b117ad388bad1e4ad786df416170046a0082f07fad28438de0c",
+          "size": 1692,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/config.json"
+        },
+        {
+          "name": "configuration_arktts.py",
+          "sha256": "27fa4fd4073ef1983a48919a4562300cace84687335035a9b9a077966e1ac04e",
+          "size": 4554,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/configuration_arktts.py"
+        },
+        {
+          "name": "generation_config.json",
+          "sha256": "afdc07303d332679ab9b71265c7c1b8519ace777cfa8cac057b30f01f08b5023",
+          "size": 190,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/generation_config.json"
+        },
+        {
+          "name": "model.safetensors",
+          "sha256": "f590053e980a45ebcbb2e787cff4f2dead932b2b61e5cf54d05664d9764e12d8",
+          "size": 1202342528,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/model.safetensors"
+        },
+        {
+          "name": "modeling_arktts.py",
+          "sha256": "a5908bfda1c4cd845d032f5f7e4a7a3d2915e42904506305bbf519527622d6ad",
+          "size": 35501,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/modeling_arktts.py"
+        },
+        {
+          "name": "modeling_arktts_codec.py",
+          "sha256": "e1d6b0e1ef1e9ad303dc01d45d86229cf7f2e98d06a7b426234a7e4d7e3ede68",
+          "size": 19838,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/modeling_arktts_codec.py"
+        },
+        {
+          "name": "preprocessor_config.json",
+          "sha256": "e626df9aa1cbe25c4e0999a470c6598d58f172169a5488357b594795d85b5208",
+          "size": 254,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/preprocessor_config.json"
+        },
+        {
+          "name": "processing_arktts.py",
+          "sha256": "eba6ecb6b7f0e221bcd19c5e3fe5978e677faf6b362912ff4febc08c3dc7f9df",
+          "size": 11185,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/processing_arktts.py"
+        },
+        {
+          "name": "processor_config.json",
+          "sha256": "4df1f6d2a8ca9d1976b75378847a9de6c3d4db6e34240788b7b9ffa053c00aa2",
+          "size": 207,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/processor_config.json"
+        },
+        {
+          "name": "special_tokens_map.json",
+          "sha256": "c2ff18fde6e43b7408435bc8ed079af74531befba549358a97cbc59ce606bc6b",
+          "size": 101864,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/special_tokens_map.json"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "sha256": "b8d149343ae425b0da67e6708686aceb51be7815d9792f265fc12ff04d5e9856",
+          "size": 860832,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/tokenizer_config.json"
+        },
+        {
+          "name": "tokenizer.json",
+          "sha256": "f24e08099d45a8adf3f52f5f0b03276e433bb9d689bb15fcbcc48ce58744588b",
+          "size": 12217872,
+          "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-Air/resolve/1c418ee6cb4f9e49f37e7120551a9d38edfa81e1/tokenizer.json"
+        }
+      ],
+      "id": "audio8-realistic-air",
+      "install_subdir": "audio8/Realistic-Air-0.6B",
+      "kind": "tts-model",
+      "license": "Apache-2.0 (Edge0/Audio8-TTS-Realistic-Air)",
+      "required": false,
+      "title": "Audio8 Realistic-Air 0.6B (clonazione, 44.1 kHz)",
+      "version": "1.0.0-1c418ee6"
+    },
+    "chatterbox-multilingual": {
+      "family": "",
+      "files": [
+        {
+          "name": "Cangjie5_TC.json",
+          "sha256": "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c",
+          "size": 1920163,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/Cangjie5_TC.json"
+        },
+        {
+          "name": "conds.pt",
+          "sha256": "6552d70568833628ba019c6b03459e77fe71ca197d5c560cef9411bee9d87f4e",
+          "size": 107374,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/conds.pt"
+        },
+        {
+          "name": "mtl_tokenizer.json",
+          "sha256": "e7f9364e2c279b2de19f417a83624d9887532a56daec2ddddac470cc71693253",
+          "size": 68125,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/mtl_tokenizer.json"
+        },
+        {
+          "name": "s3gen.pt",
+          "sha256": "9b9ff07e60b20c136e2b1b3d7563a24604e8d2c4c267888d1ee929dd0151d2a3",
+          "size": 1057165844,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/s3gen.pt"
+        },
+        {
+          "name": "t3_23lang.safetensors",
+          "sha256": "5b2194350053f9fc01544e614d923f1e5c8cd785ba596acc142d3d1d8614908c",
+          "size": 2143154168,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/t3_23lang.safetensors"
+        },
+        {
+          "name": "ve.pt",
+          "sha256": "4b16d836bc598509860f6fa068165a8bb5e9ac84f05582dfcf278a5a372879f1",
+          "size": 5698626,
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18/ve.pt"
+        }
+      ],
+      "id": "chatterbox-multilingual",
+      "install_subdir": "chatterbox/multilingual",
+      "kind": "tts-model",
+      "license": "MIT (ResembleAI/chatterbox)",
+      "required": false,
+      "title": "Chatterbox Multilingual (clonazione, 23 lingue)",
+      "version": "1.0.0-5bb1f6ee"
+    },
     "lfm3-audio-2b-q8": {
       "family": "",
       "files": [

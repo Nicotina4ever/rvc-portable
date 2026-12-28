@@ -28,6 +28,7 @@ exclude = [
     "Progetto",
     "web",
     "app/training/vendor",
+    "app/rvc312",
 ]
 
 [tool.ruff.lint]

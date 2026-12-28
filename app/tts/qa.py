@@ -159,13 +159,12 @@ def plan_variations(paths, chunks, feedback: str, scope: str = "auto", timeout: 
         lines.append("%d. [%s]%s%s" % (number, text, qa_note, lock))
     engines = []
     try:
-        from .engines import capabilities_list
+        from .engines import all_capabilities
         engines = [
             {"id": item["variant_id"], "label": item["label"], "license": item.get("license", ""),
              "status": item.get("license_status", ""), "profile": item.get("profile", ""),
              "description": item.get("description", "")}
-            for item in capabilities_list()
-            if "0.6b" not in str(item.get("variant_id", "")).lower()
+            for item in all_capabilities()
         ]
     except Exception:
         engines = []

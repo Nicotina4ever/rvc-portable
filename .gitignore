@@ -8,6 +8,7 @@ __pycache__/
 # Ambienti e runtime (troppo grandi per il versionamento)
 runtime/
 runtime-py39/
+runtime312/
 .venv/
 .dev/
 data/

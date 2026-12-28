@@ -68,12 +68,14 @@ class RvcEngine(Engine):
         python_executable: Optional[str] = None,
         worker_command: Optional[List[str]] = None,
         worker_module: str = "app.core.worker",
+        runtime_kind: str = "legacy",
     ):
         self.paths = paths
         self.settings_manager = settings_manager
         self.python_executable = python_executable or paths.runtime_python or sys.executable
         self._worker_command = list(worker_command) if worker_command else None
         self._worker_module = worker_module
+        self.runtime_kind = str(runtime_kind or "legacy")
 
         self._lock = threading.RLock()
         self._proc: Optional[subprocess.Popen] = None
@@ -84,7 +86,11 @@ class RvcEngine(Engine):
         self._stderr_tail: "deque[str]" = deque(maxlen=60)
         self._request_id = 0
 
-        self._runtime = _inspect_runtime(self.python_executable)
+        self._runtime = (
+            _inspect_runtime312(self.python_executable, self.paths)
+            if self.runtime_kind == "rvc312"
+            else _inspect_runtime(self.python_executable)
+        )
         self._requested_device = "auto"
         self._effective_device = ""
         self._device_warnings: List[str] = []
@@ -619,6 +625,12 @@ class RvcEngine(Engine):
         else:
             env["CUDA_VISIBLE_DEVICES"] = str(visible)
 
+        if self.runtime_kind == "rvc312":
+            assets_dir = os.path.join(self.paths.models_cache_dir, "rvc312-base")
+            env["RVC312_ASSETS_DIR"] = assets_dir
+            env["RVC_HUBERT_PATH"] = os.path.join(assets_dir, "hubert_base")
+            env["rmvpe_root"] = os.path.join(assets_dir, "rmvpe")
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
         command = self._worker_command or [
             self.python_executable,
             "-B",
@@ -880,6 +892,19 @@ def create_engine(paths, settings_manager=None) -> Engine:
     """Factory usata dal launcher: RvcEngine se il runtime esiste, altrimenti Null."""
     from .engine import NullEngine
 
+    mode = os.environ.get("RVC_ENGINE", "").strip().lower()
+    if mode in ("312", "rvc312"):
+        python312 = os.environ.get("RVC_RUNTIME312", "").strip()
+        worker = os.path.join(paths.app_root, "app", "rvc312", "worker.py")
+        if python312 and os.path.isfile(python312) and os.path.isfile(worker):
+            return RvcEngine(
+                paths,
+                settings_manager=settings_manager,
+                python_executable=python312,
+                worker_command=[python312, "-X", "utf8", "-B", worker],
+                runtime_kind="rvc312",
+            )
+        return NullEngine("Runtime RVC 3.12 non trovato: imposta RVC_RUNTIME312 a un Python 3.12 valido.")
     python = paths.runtime_python
     if not (python and os.path.isfile(python)):
         return NullEngine(
@@ -920,6 +945,28 @@ def _normalize_effective_device(device: Any) -> str:
     if value == "cpu:":
         return "cpu"
     return value or "cpu"
+
+
+def _inspect_runtime312(python_executable: str, paths) -> Dict[str, Any]:
+    """Probe leggero del motore RVC 3.12 (sorgente nel progetto, asset auto-scaricati)."""
+    info: Dict[str, Any] = {
+        "python_exists": bool(python_executable and os.path.isfile(python_executable)),
+        "engine_ok": False,
+        "base_models_ok": False,
+        "base_models_dir": os.path.join(paths.models_cache_dir, "rvc312-base"),
+        "missing_base_models": [],
+        "runtime_kind": "rvc312",
+    }
+    if not info["python_exists"]:
+        return info
+    engine_dir = os.path.join(paths.app_root, "app", "rvc312")
+    if os.path.isfile(os.path.join(engine_dir, "worker.py")) and os.path.isfile(
+        os.path.join(engine_dir, "infer", "__init__.py")
+    ):
+        info["engine_ok"] = True
+        # HuBERT/RMVPE vengono scaricati automaticamente dal worker al primo uso.
+        info["base_models_ok"] = True
+    return info
 
 
 def _inspect_runtime(python_executable: str) -> Dict[str, Any]:

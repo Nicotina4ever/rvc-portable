@@ -11,7 +11,7 @@ import time
 import uuid
 from typing import Any, Dict, List
 
-from .engines import adapter_for
+from .engines import find_caps
 from .profiles import detect_profile, rvc_defaults
 from .text import split_script
 
@@ -37,7 +37,25 @@ class TtsProjectStore:
             raise TtsProjectError("Progetto TTS non valido", "tts_project_not_found")
         return os.path.join(self.root, project_id)
 
+    def _normalize_tts(self, project: Dict[str, Any]) -> Dict[str, Any]:
+        """Allinea engine_id e rolling context alla variante risolta."""
+        tts = project.get("tts")
+        if not isinstance(tts, dict):
+            return project
+        variant_id = str(tts.get("variant_id") or "")
+        if not variant_id:
+            return project
+        try:
+            caps = find_caps(variant_id)
+        except KeyError:
+            return project
+        tts["engine_id"] = caps.engine_id
+        if not caps.supports_rolling_context:
+            tts["use_rolling_context"] = False
+        return project
+
     def _save(self, project: Dict[str, Any]) -> Dict[str, Any]:
+        self._normalize_tts(project)
         directory = self._dir(project["id"])
         os.makedirs(directory, exist_ok=True)
         project["updated_at"] = time.time()
@@ -97,7 +115,7 @@ class TtsProjectStore:
         gap_ms: int = 300,
         output_sr: int = 48000,
     ) -> Dict[str, Any]:
-        caps = adapter_for("qwen3-tts").variant(variant_id)
+        caps = find_caps(variant_id)
         project_id = uuid.uuid4().hex[:12]
         project = {
             "schema_version": SCHEMA_VERSION,
@@ -111,6 +129,7 @@ class TtsProjectStore:
                 "speaker": caps.speakers[0] if caps.speakers else "",
                 "language": "Italian",
                 "instruct": "",
+                "voice": "female" if caps.engine_id == "lfm3-audio" else "",
                 "use_rolling_context": bool(caps.supports_rolling_context),
                 "reference": {"audio": "", "transcript": "", "sha256": ""},
             },
@@ -234,16 +253,18 @@ class TtsProjectStore:
         errors: List[str] = []
         tts = project.get("tts") or {}
         try:
-            caps = adapter_for(str(tts.get("engine_id") or "qwen3-tts")).variant(str(tts.get("variant_id") or ""))
-        except KeyError as exc:
-            return [str(exc)]
+            caps = find_caps(str(tts.get("variant_id") or ""))
+        except KeyError:
+            return ["Variante TTS sconosciuta: %s" % (tts.get("variant_id") or "")]
         ref = tts.get("reference") or {}
         if caps.requires_clone_audio and not ref.get("audio"):
-            errors.append("Qwen3 Base richiede un audio di clonazione (3-15 s, sola voce).")
+            errors.append("%s richiede un audio di clonazione (3-15 s, sola voce)." % caps.label)
         elif caps.requires_clone_audio and not os.path.isfile(os.path.join(self._dir(project.get("id") or ""), str(ref.get("audio") or ""))):
             errors.append("File audio di clonazione mancante nel progetto.")
         if caps.requires_ref_text and not str(ref.get("transcript") or "").strip():
             errors.append("Serve la trascrizione esatta dell'audio di clonazione.")
+        if caps.engine_id == "audio8" and ref.get("audio") and not str(ref.get("transcript") or "").strip():
+            errors.append("Audio8: se scegli un audio di clonazione serve anche la trascrizione esatta.")
         if caps.supports_instruct and caps.speakers and str(tts.get("speaker") or "") not in caps.speakers:
             errors.append("Voce CustomVoice non valida.")
         if caps.requires_instruction:

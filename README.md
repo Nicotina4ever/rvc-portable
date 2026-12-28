@@ -23,7 +23,7 @@ senza console e senza installazioni di sistema.
 
 | | |
 |---|---|
-| **Versione** | 3.4.1 |
+| **Versione** | 3.5.0 |
 | **Motore** | rvc-python 0.1.5 + fairseq 0.12.2 + PyTorch 2.0.0 (CUDA 11.8) |
 | **Runtime Windows** | CPython 3.9.13 portatile, scaricato al primo `setup.bat` (~3,5 GB) |
 | **Runtime macOS/Linux** | Python 3.10 + venv gestito da `tools/bootstrap.py` |
@@ -83,6 +83,10 @@ Guida completa: **[docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md)**.
   (auto/CPU/CUDA/MPS).
 - **Addestramento**: crea un modello `.pth` + `.index` da una cartella/ZIP di audio, con preset,
   avanzamento per stadio, annulla/riprendi e test del modello. Guida: [docs/TRAINING.md](docs/TRAINING.md).
+- **Voce (TTS)**: testo completo sempre visibile e modificabile, diviso in chunk automatici;
+  quattro motori (Qwen3-TTS 1.7B, Chatterbox Multilingual, Audio8 Realistic-Air 0.6B,
+  LFM3-Audio 2B TTS) con clonazione, tag/emozioni, voci pronte e profili hardware A/B; QA LFM,
+  kit di 3 sample, rolling tail, conversione RVC ed esportazione. Guida: [docs/MOTORI-TTS.md](docs/MOTORI-TTS.md).
 - **Integrazione REAPER**: azione Lua che converte gli item selezionati e li importa in una traccia
   figlia, con auto-test dei parametri su 10 s. Guida: [Reaper/README.md](Reaper/README.md).
 - **Cura del dataset**: `tools/curate_dataset.py` analizza qualità, musica, clipping e duplicati,

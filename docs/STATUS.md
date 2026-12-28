@@ -148,3 +148,24 @@ Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,
   possono essere eliminati dalla lista.
 - **Release**: [PC 3.4.1](https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.1) ·
   [Android 4.0](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.0).
+
+## Motori TTS opzionali (28/12/2026)
+
+- **Catalogo 1.5.0**: aggiunti `chatterbox-multilingual` (MIT, 3,21 GB) e
+  `audio8-realistic-air` (Apache-2.0, 2,57 GB), con 6 e 13 file verificati via SHA-256.
+  Installati in locale sotto `models/chatterbox/multilingual` e
+  `models/audio8/Realistic-Air-0.6B` e registrati con `adopt()`.
+- **Quattro motori**: Qwen3-TTS (Base/CustomVoice/VoiceDesign), Chatterbox Multilingual,
+  Audio8 Realistic-Air 0.6B, LFM3-Audio 2B TTS (nuova variante che riusa il componente QA).
+  `find_caps` risolve le varianti su tutti gli adapter; il servizio sceglie worker e runtime
+  per variante; i worker nuovi sono `chatterbox_worker.py`, `audio8_worker.py`,
+  `lfm_tts_worker.py`.
+- **UI Voce**: note per variante derivate dalle capacità, runtime secondario Python 3.12
+  mostrato nel riquadro runtime, selettore voce LFM (maschile/femminile), blocco riferimento
+  per Chatterbox e Audio8, suggerimenti per i tag inline. Nessun ramo fisso per motore.
+- **Verifiche**: test IT→IT Chatterbox (6,52 s @ 24 kHz) e Audio8 (7,94 s @ 44,1 kHz);
+  worker LFM TTS su CPU (7,68 s @ 24 kHz in 12,6 s); API end-to-end LFM, Chatterbox con
+  clonazione (26,3 s) e Audio8 (11,3 s); test unitari e controlli copy/UI verdi.
+  Dettaglio: [MOTORI-TTS.md](MOTORI-TTS.md).
+- **Da fare**: giudizio di ascolto dell'utente; pulizia finale. Il runtime laterale
+  `runtime312/` resta escluso da Git (come `runtime/`).

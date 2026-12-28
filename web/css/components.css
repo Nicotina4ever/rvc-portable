@@ -47,7 +47,7 @@
   background: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
   color: var(--accent-contrast);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: var(--shadow-1);
 }
 
 .btn-primary:hover {
@@ -933,7 +933,6 @@
 
 .modal::backdrop {
   background: var(--overlay);
-  backdrop-filter: blur(4px);
 }
 
 .modal-card {

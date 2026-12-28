@@ -1520,7 +1520,7 @@
 .tts-script-seg.is-selected { background: var(--accent-soft); color: var(--accent-strong); }
 .tts-script-seg.is-reading { background: var(--accent); color: var(--accent-contrast); }
 .tts-script-seg.is-missing { text-decoration: underline dotted; opacity: 0.8; }
-.tts-chunk-row.is-selected { border-left: 3px solid var(--accent); padding-left: 10px; }
+.tts-chunk-row.is-selected { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--accent); border-radius: var(--radius-sm); padding: 10px var(--space-3); }
 .tts-chunk-row.is-reading { background: var(--accent-soft); }
 .tts-chunk-edit { width: 100%; resize: vertical; }
 

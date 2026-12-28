@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
-from .engines import adapter_for
+from .engines import find_caps
 
 TAG_RE = re.compile(r"\[([^\[\]]{1,32})\]")
 
@@ -34,19 +34,18 @@ def prepare_prompt(
     strip_tags: bool = False,
     engine_id: str = "qwen3-tts",
 ) -> Dict[str, Any]:
-    caps = adapter_for(engine_id).variant(variant_id)
+    # engine_id resta per compatibilità: la variante risolve il motore da sola.
+    caps = find_caps(variant_id)
     raw_intent = str(intent or "").strip()
     raw_text = str(text or "")
     tags = detect_tags(raw_text) + detect_tags(raw_intent)
     warnings: List[str] = []
 
-    if tags:
+    if tags and not caps.supports_inline_tags:
         warnings.append(
-            "Tag inline non supportati dai modelli ufficiali: %s. Descrivi l'effetto nell'istruzione."
+            "Tag inline non supportati da questa variante: %s. Descrivi l'effetto nell'istruzione."
             % ", ".join(sorted(set(tags)))
         )
-    if caps.supports_inline_tags and tags:
-        warnings = [w for w in warnings if "non supportati" not in w]
 
     if raw_intent.lower().find("[" + (tags[0] if tags else "\0") + "]") != -1:
         clean_intent = TAG_RE.sub("", raw_intent).strip()
@@ -77,9 +76,14 @@ def prepare_prompt(
     instruct = "Parla in italiano" + (", " + ", ".join(parts) if parts else "") + "."
 
     if not caps.supports_instruct:
-        warnings.append(
-            "Questa variante (Base) non accetta istruzioni di stile: usa CustomVoice o VoiceDesign per il tono, Base per clonazione e continuità."
-        )
+        if caps.supports_inline_tags:
+            warnings.append(
+                "%s non accetta istruzioni di stile: usa i tag inline nel testo (es. [laugh], [sigh])." % caps.label
+            )
+        else:
+            warnings.append(
+                "%s non accetta istruzioni di stile: usa CustomVoice o VoiceDesign per il tono." % caps.label
+            )
         instruct = ""
     elif caps.requires_instruction and not instruct:
         warnings.append("VoiceDesign richiede una descrizione della voce o dello stile.")

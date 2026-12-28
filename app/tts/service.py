@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from ..components import ComponentService
 from ..core.gpu import GATE
 from .audio import compose_project
-from .engines import adapter_for, capabilities_list
+from .engines import all_capabilities, find_caps
 from .profiles import detect_hardware
 from .projects import TtsProjectError, TtsProjectStore
 from .qa import (
@@ -30,17 +30,22 @@ from .text import word_error_rate
 from .worker_client import TtsWorkerClient
 from .worker_errors import WorkerError
 
-VARIANT_COMPONENT = {
-    "qwen3-tts-1.7b-base": "qwen3-tts-base-1.7b",
-    "qwen3-tts-1.7b-customvoice": "qwen3-tts-customvoice-1.7b",
-    "qwen3-tts-1.7b-voicedesign": "qwen3-tts-voicedesign-1.7b",
-}
 
-
-def resolve_tts_python(paths) -> str:
+def resolve_tts_python(paths, runtime: str = "legacy") -> str:
     env = os.environ.get("RVC_TTS_PYTHON", "").strip()
     if env and os.path.isfile(env):
         return env
+    if runtime == "sidecar312":
+        for candidate in (
+            os.path.join(paths.app_root, "runtime312", "python.exe"),
+            os.path.join(paths.app_root, "runtime312", "bin", "python3"),
+        ):
+            if os.path.isfile(candidate):
+                return candidate
+        raise TtsError(
+            "Runtime sidecar Python 3.12 non installato: serve il componente runtime TTS (runtime312)",
+            "tts_runtime_missing",
+        )
     candidates = (
         os.path.join(paths.app_root, "runtime", "python.exe"),
         os.path.join(paths.app_root, "runtime", "bin", "python3"),
@@ -80,26 +85,37 @@ class TtsService:
             runtime_ok, runtime_error = True, ""
         except TtsError as exc:
             python, runtime_ok, runtime_error = "", False, exc.message
+        try:
+            sidecar_python = resolve_tts_python(self.paths, "sidecar312")
+            sidecar_ok, sidecar_error = True, ""
+        except TtsError as exc:
+            sidecar_python, sidecar_ok, sidecar_error = "", False, exc.message
         components = {item["id"]: item for item in self.component_service.list_components()}
         variants = []
-        for caps in adapter_for("qwen3-tts").capabilities():
-            component = components.get(caps.component_id) or {}
+        for caps in all_capabilities():
+            component = components.get(str(caps.get("component_id") or "")) or {}
             variants.append({
-                **caps.to_dict(),
+                **caps,
                 "model_installed": bool(component.get("installed")),
                 "model_status": component.get("status", "missing"),
             })
         return {
             "hardware": detect_hardware(),
-            "runtime": {"available": runtime_ok, "python": python, "error": runtime_error},
+            "runtime": {
+                "available": runtime_ok, "python": python, "error": runtime_error,
+                "sidecar312": {"available": sidecar_ok, "python": sidecar_python, "error": sidecar_error},
+            },
             "variants": variants,
             "qa": {"available": qa_available(self.paths)},
             "worker_script": os.environ.get("RVC_TTS_WORKER") or os.path.join(self.paths.app_root, "app", "tts", "qwen_worker.py"),
         }
 
     def _model_path(self, variant_id: str) -> tuple:
-        adapter_for("qwen3-tts").variant(variant_id)
-        component_id = VARIANT_COMPONENT.get(variant_id)
+        try:
+            caps = find_caps(variant_id)
+        except KeyError as exc:
+            raise TtsError("Variante TTS sconosciuta: %s" % variant_id, "tts_project_invalid") from exc
+        component_id = caps.component_id
         if not component_id:
             raise TtsError("Modello TTS non disponibile nel catalogo: %s" % variant_id, "tts_model_missing")
         component = self.component_service.catalog_component(component_id)
@@ -120,7 +136,10 @@ class TtsService:
             raise TtsError(exc.message, exc.code) from exc
         tts = project.get("tts") or {}
         variant_id = str(overrides.get("variant_id") or tts.get("variant_id") or "qwen3-tts-1.7b-base")
-        adapter_for("qwen3-tts").variant(variant_id)
+        try:
+            caps = find_caps(variant_id)
+        except KeyError as exc:
+            raise TtsError("Variante TTS sconosciuta: %s" % variant_id, "tts_project_invalid") from exc
         issues = self.store.validate_settings(project)
         if issues:
             raise TtsError(" ".join(issues), "tts_reference_required")
@@ -129,9 +148,9 @@ class TtsService:
         chunk = next((item for item in project.get("chunks") or [] if item.get("id") == chunk_id), None)
         if chunk is None:
             raise TtsError("Chunk non trovato", "tts_chunk_not_found")
-        python = resolve_tts_python(self.paths)
+        python = resolve_tts_python(self.paths, caps.runtime)
         model_path, component_id, model_version = self._model_path(variant_id)
-        worker_script = os.environ.get("RVC_TTS_WORKER") or os.path.join(self.paths.app_root, "app", "tts", "qwen_worker.py")
+        worker_script = os.environ.get("RVC_TTS_WORKER") or os.path.join(self.paths.app_root, "app", "tts", caps.worker)
         if not os.path.isfile(worker_script):
             raise TtsError("Script worker TTS mancante", "tts_worker_missing")
         project_dir = self.store._dir(project_id)
@@ -160,7 +179,7 @@ class TtsService:
                 payload["instruct"] = instruction
         elif "voicedesign" in variant_id:
             payload["instruct"] = instruction
-        else:
+        elif caps.requires_clone_audio or caps.supports_rolling_context:
             ref = tts.get("reference") or {}
             ref_audio = os.path.join(project_dir, str(ref.get("audio") or ""))
             ref_text = str(ref.get("transcript") or "")
@@ -225,7 +244,11 @@ class TtsService:
                                     context_source = "rolling_prev"
             payload["ref_audio"] = ref_audio
             payload["ref_text"] = ref_text
+            if not ref_audio or not os.path.isfile(ref_audio):
+                context_source = "none"
             payload["context_source"] = context_source
+        if caps.engine_id == "lfm3-audio":
+            payload["voice"] = str(overrides.get("voice") or tts.get("voice") or "female").strip().lower()
         client = TtsWorkerClient(
             python,
             worker_script,
@@ -247,7 +270,7 @@ class TtsService:
             "created_at": time.time(),
             "raw_path": relative.replace("\\", "/"),
             "rvc_path": "",
-            "engine_id": "qwen3-tts",
+            "engine_id": caps.engine_id,
             "variant_id": variant_id,
             "model_component": component_id,
             "model_version": model_version,
@@ -687,9 +710,8 @@ class TtsService:
                         guide["instruction"] = plan["instruction"]
                         guide["hints"] = [plan["instruction"]]
                     if plan.get("engine"):
-                        known = {item.variant_id for item in adapter_for("qwen3-tts").capabilities()}
-                        candidates = {item.variant_id for item in globals().get("ADAPTERS", {}).get("chatterbox", None).capabilities()} if False else known
-                        if plan["engine"] in candidates:
+                        known = {item["variant_id"] for item in all_capabilities()}
+                        if plan["engine"] in known:
                             guide["suggested_engine"] = plan["engine"]
                     guide["source"] = "lfm"
         by_id = {c.get("id"): c for c in chunks_all}
@@ -793,7 +815,7 @@ class TtsService:
             raise TtsError("Scrivi cosa vuoi realizzare", "tts_workflow_goal_missing")
         hw = detect_hardware()
         profile = str(hw.get("profile") or "B")
-        variants = [item for item in capabilities_list("qwen3-tts") if item.get("downloadable", True)]
+        variants = [item for item in all_capabilities() if item.get("downloadable", True)]
         allowed = {item["variant_id"]: item for item in variants}
         labels = {item["variant_id"]: item.get("label") or item["variant_id"] for item in variants}
         plan = None
@@ -809,7 +831,8 @@ class TtsService:
             elif any(w in low for w in ("descriv", "inventa una voce", "crea una voce", "voce nuova")):
                 plan = {"workflow": "voce_design", "engine": "qwen3-tts-1.7b-voicedesign", "reason": "La voce va creata da una descrizione.", "steps": ["Scarica VoiceDesign", "Descrivi la voce", "Salva il risultato"]}
             elif any(w in low for w in ("emozion", "risat", "sospir", "tag", "urlo")):
-                plan = {"workflow": "emozioni", "engine": "qwen3-tts-1.7b-customvoice", "reason": "Servono istruzioni di stile/emozione sui chunk (Chatterbox non è ancora integrato).", "steps": ["Scarica il motore se manca", "Scrivi i testi", "Genera i chunk emozionali"]}
+                engine = "chatterbox-multilingual" if profile == "A" else "qwen3-tts-1.7b-customvoice"
+                plan = {"workflow": "emozioni", "engine": engine, "reason": "Servono tag/emozioni: Chatterbox Multilingual sul profilo A, istruzioni CustomVoice sul profilo B.", "steps": ["Scarica il motore se manca", "Scrivi i testi", "Genera i chunk emozionali"]}
             elif any(w in low for w in ("clona", "mia voce", "clonare", "voce da un audio")):
                 plan = {"workflow": "cloni_voce", "engine": "qwen3-tts-1.7b-base", "reason": "Bisogna clonare una voce da un riferimento audio.", "steps": ["Carica un audio di riferimento", "Salvalo nel progetto", "Genera il testo"]}
             elif any(w in low for w in ("doppi", "tradu", "adatta")):

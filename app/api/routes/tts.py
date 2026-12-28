@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 
 from ...tts.audio import compose_project
-from ...tts.engines import capabilities_list
+from ...tts.engines import ADAPTERS, capabilities_list, find_caps
 from ...tts.jobs import TtsJobManager
 from ...tts.projects import TtsProjectError, TtsProjectStore
 from ...tts.prompt import prepare_prompt
@@ -63,7 +63,7 @@ def _raise(exc: TtsProjectError):
 
 @router.get("/api/tts/capabilities")
 def tts_capabilities():
-    return {"engines": [{"id": "qwen3-tts", "variants": capabilities_list("qwen3-tts")}]}
+    return {"engines": [{"id": adapter.id, "variants": capabilities_list(adapter.id)} for adapter in ADAPTERS.values()]}
 
 
 @router.post("/api/tts/prompt/prepare")
@@ -163,6 +163,15 @@ async def tts_project_patch(project_id: str, request: Request):
             else:
                 current.update(body[key])
             project[key] = current
+    if isinstance(body.get("tts"), dict) and body["tts"].get("variant_id"):
+        try:
+            caps = find_caps(str(project["tts"].get("variant_id") or ""))
+            project["tts"]["engine_id"] = caps.engine_id
+            project["tts"]["use_rolling_context"] = bool(caps.supports_rolling_context)
+            if caps.engine_id == "lfm3-audio" and not project["tts"].get("voice"):
+                project["tts"]["voice"] = "female"
+        except KeyError:
+            pass
     try:
         project = store._save(project)
     except TtsProjectError as exc:

@@ -8,13 +8,15 @@ e `tools/check_ui.py`. Sono riscritte per questo progetto; le fonti sono citate 
 Console audio compatta per chi registra, addestra e monta. Non è una landing page e non deve
 sembrarlo: niente hero, niente card promozionali, niente numeri inventati.
 
-La palette viene dal logo (viola `#7531fe`, rosa `#e4469b`, malva `#ab83c6`), usata con
-parsimonia: il colore indica azione o stato, non decorazione.
+La palette viene dal logo (viola `#7531fe`, rosa `#e4469b`, malva `#ab83c6`, fondo `#080410`),
+usata con parsimonia: il colore indica azione o stato, non decorazione. I titoli usano
+Bricolage Grotesque (variabile, in `web/fonts/`), il corpo resta in Segoe UI di sistema.
 
 ## Checklist prima di pubblicare una vista
 
 1. Gerarchia: titolo, azione principale e contenuto si distinguono a colpo d'occhio.
 2. Niente gradienti, glass, glow o ombre colored nuove; superfici piatte e bordi leggeri.
+   L'header è solido con bordo: niente `backdrop-filter` sulla navigazione.
 3. Stati coperti: vuoto, caricamento, errore, dato mancante, permesso/componente assente.
 4. Nomi concreti e unità di misura (MB, secondi, epoche). I bottoni dicono cosa fanno.
 5. Errore = causa + azione successiva. Nessun codice tecnico da solo.
@@ -24,6 +26,9 @@ parsimonia: il colore indica azione o stato, non decorazione.
 8. Icone dal set SVG esistente; niente emoji come icone o titoli.
 9. Mobile: colonna singola, righe che vanno a capo, player e pulsanti non coprono il contenuto.
 10. Cosa c'è qui che un'altra AI non avrebbe fatto? Se non c'è risposta, la vista è generica.
+11. Raggio da controllo per bottoni e input (`--radius-sm`/`--radius-md`); la pillola resta per
+    badge, stati e campi a scelta, non per tutta la navigazione.
+12. Niente griglie identiche di tre card con icona in quadrato: il contenuto decide la griglia.
 
 ## Codice e commenti
 
@@ -38,6 +43,7 @@ parsimonia: il colore indica azione o stato, non decorazione.
   scuro nei testi, il rosa del logo per stati/grafici.
 - Successo/errore/avviso mantengono i colori semantici; il colore non è l'unico segnale
   (aggiungere testo/badge).
+- Ridurre il movimento: transizioni e animazioni si azzerano con `prefers-reduced-motion`.
 
 ## Fonti
 
@@ -45,3 +51,6 @@ parsimonia: il colore indica azione o stato, non decorazione.
 - `miqdadbadjuber/anti-slop` (MIT): filtro UI, accessibilità, mobile, commenti.
 - `Krirox/anti-ai-slop-skills`: rubrica a 10 dimensioni usata come controllo preliminare.
 - `jalaalrd/anti-ai-slop-writing` (MIT): lessico e schemi di scrittura.
+- `Vanszs/AntiSlopUI` (MIT): contratto anti-slop UI (gate su vetro, pillole, gradient text,
+  griglie di tre card, tipografia display) usato per il restyling 3.5.0. Il viola è ammesso
+  come colore di marca perché deriva dal logo fornito; il resto della palette viene dai token.

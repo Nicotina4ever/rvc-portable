@@ -12,6 +12,43 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
   non pubblica piu' Python 3.9 e il setup falliva.
 
+## [3.5.0] — 2026-12-28
+
+Voce (TTS) modulare con motori opzionali, runtime laterale Python 3.12 e restyling.
+
+### Aggiunto
+
+- **Vista Voce (TTS)**: copione completo sempre visibile e modificabile, divisione automatica
+  in chunk, editor per chunk, generazione, QA LFM, conversione RVC, anteprima a onda ed
+  esportazione.
+- **Motori TTS**: Qwen3-TTS 1.7B (Base, CustomVoice, VoiceDesign), Chatterbox Multilingual
+  (clonazione, tag inline, 23 lingue), Audio8 Realistic-Air 0.6B (clonazione, 44,1 kHz) e
+  LFM3-Audio 2B TTS (voci maschile/femminile, CPU-first). Capacità dichiarate per variante,
+  worker JSONL dedicati e runtime scelto dalla variante.
+- **Catalogo 1.5.0**: `chatterbox-multilingual` (MIT) e `audio8-realistic-air` (Apache-2.0)
+  con SHA-256, scaricabili e rimovibili come componenti; `lfm3-audio-2b-q8` riusato per QA e
+  TTS LFM.
+- **Runtime laterale** `runtime312/` (Python 3.12.10, torch 2.7.1+cu118) per i motori con
+  dipendenze diverse dal runtime 3.9; overlay `runtime312/cbdeps` per Chatterbox.
+- **Flusso guidato**: workflow LFM con spiegazione di motore e fallback, kit di 3 sample
+  (neutro, energico, leggero) assegnati da LFM, rolling tail di 2,8 s, parametri RVC per
+  profilo A/B.
+- **RVC 3.12 (sperimentale)**: sorgenti in `app/rvc312/` e worker selezionabile con
+  `RVC_ENGINE=312` + `RVC_RUNTIME312`; il motore 3.9 resta il predefinito.
+- **Aggiornamenti**: controllo versione con download sicuro (`app/updates.py`, API `/api/updates`).
+
+### Modificato
+
+- **Restyling**: font display Bricolage Grotesque caricato da `web/fonts/`, header solido
+  senza vetro, bottoni di navigazione non più a pillola, primario senza ombra colorata e
+  testi TTS per i nuovi motori; palette del logo (viola `#7531fe`, rosa `#e4469b`, fondo
+  `#080410`).
+
+### Corretto
+
+- Chatterbox su CPU: caricamento dei pesi con `map_location` (prima falliva senza CUDA).
+- `engine_id` e rolling context del progetto si riallineano quando si cambia variante.
+
 ## [3.4.1] — 2026-12-27
 
 Tutto nella cartella del progetto; solo il training v2 48 kHz.

@@ -24,3 +24,26 @@ Scelte da verificare in italiano→italiano:
 - `chatterbox-tts` 0.1.3 (ultima con `Requires-Python >=3.9`): pinna comunque `torch==2.6.0`, `torchaudio==2.6.0`, `transformers==4.46.3`, `numpy>=1.26`.
 - Conclusione: non installabile nel runtime unico Python 3.9 / torch 2.2.2 / transformers 4.57.3 senza rompere Qwen/RVC. Integrabile solo come motore nativo separato (come Speech Studio) o con un runtime dedicato, che l'utente non vuole duplicare.
 - Italiano: Chatterbox Multilingual dichiara 23 lingue tra cui `it` (fonte README PyPI), ma il test italiano reale resta non eseguito.
+
+## Verifiche 27-28/12/2026 e decisioni
+
+- **Runtime laterale Python 3.12**: `runtime312/` (Python 3.12.10, torch 2.7.1+cu118,
+  transformers 4.57.3) con overlay `runtime312/cbdeps` (chatterbox 0.1.3 + dipendenze).
+  Non tocca il runtime 3.9 di Qwen/RVC.
+- **Chatterbox Multilingual** (MIT, verificata): test italiano→italiano riuscito con voce di
+  default `conds.pt` (`data/tmp/chatterbox_it_test.wav`, 6,52 s a 24 kHz). Clonazione da
+  riferimento, tag inline ed emozioni; richiede la patch `attn_implementation="eager"` per
+  transformers 4.57. Integrato come variante `chatterbox-multilingual` (3,21 GB).
+- **Audio8 Realistic-Air 0.6B** (Apache-2.0, verificata): test italiano→italiano senza
+  riferimento riuscito (`data/tmp/audio8_it_test.wav`, 7,94 s a 44,1 kHz). Clonazione
+  zero-shot con audio e trascrizione esatta; 23 lingue. Integrato come variante
+  `audio8-realistic-air-0.6b` (2,57 GB).
+- **LFM3-Audio-2B come motore TTS**: `llama-tts` supporta `--tts-lang` (italiano tra le 18
+  lingue) e `--tts-voice male|female`; worker JSONL su CPU verificato
+  (`data/tmp/lfm_it_test.wav`, 7,68 s a 24 kHz, 12,6 s). Riusa il componente QA
+  `lfm3-audio-2b-q8`; clonazione non garantita per questo modello, quindi disattivata.
+- **Higgs Audio v3**: IT→EN deludente, escluso.
+- **Fish Audio Drama 3**: 35B MoE, ~21,4 GB di download, 21,9 GB VRAM (o 18 GB in RAM +
+  32 GB RAM) e licenza restrittiva; escluso e documentato in `MOTORI-TTS.md`.
+- **Profilo A** (RTX 4060 Ti 8 GB): Qwen3-TTS 1.7B come base + RVC; Chatterbox e Audio8
+  come motori opzionali. **Profilo B** (CPU): LFM3-Audio TTS + Qwen come fallback.

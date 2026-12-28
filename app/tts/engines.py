@@ -32,6 +32,8 @@ class EngineCapabilities:
     profile: str = "A"
     profile_note: str = ""
     downloadable: bool = True
+    worker: str = "qwen_worker.py"
+    runtime: str = "legacy"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -59,6 +61,8 @@ class EngineCapabilities:
             "profile": self.profile,
             "profile_note": self.profile_note,
             "downloadable": self.downloadable,
+            "worker": self.worker,
+            "runtime": self.runtime,
         }
 
 
@@ -92,8 +96,8 @@ class Qwen3TtsAdapter(TtsEngineAdapter):
             description="Clona la voce dal riferimento e mantiene la prosodia tra chunk. Nessun instruct.",
             license="Apache-2.0", license_status="verified",
             devices=["cuda", "cpu"], min_vram_gb=6.0, recommended_vram_gb=8.0,
-            size_gb=4.23, profile="A",
-            profile_note="Profilo A: GPU 8 GB; in CPU usare la 0.6B.",
+            size_gb=4.54, profile="A",
+            profile_note="Profilo A: GPU 8 GB; in CPU possibile ma lento.",
         ),
         EngineCapabilities(
             engine_id="qwen3-tts",
@@ -103,6 +107,10 @@ class Qwen3TtsAdapter(TtsEngineAdapter):
             requires_clone_audio=False,
             supports_instruct=True,
             speakers=["Vivian", "Serena", "Uncle_Fu", "Dylan", "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"],
+            description="Voci pronte con istruzioni di stile; nessun riferimento da registrare.",
+            license="Apache-2.0", license_status="verified",
+            devices=["cuda", "cpu"], min_vram_gb=6.0, recommended_vram_gb=8.0,
+            size_gb=4.52, profile="A",
         ),
         EngineCapabilities(
             engine_id="qwen3-tts",
@@ -115,21 +123,7 @@ class Qwen3TtsAdapter(TtsEngineAdapter):
             description="Crea la voce da una descrizione; la descrizione fa da instruct.",
             license="Apache-2.0", license_status="verified",
             devices=["cuda", "cpu"], min_vram_gb=6.0, recommended_vram_gb=8.0,
-            size_gb=4.21, profile="A",
-        ),
-        EngineCapabilities(
-            engine_id="chatterbox",
-            variant_id="chatterbox-multilingual",
-            label="Chatterbox Multilingual (tag ed emozioni)",
-            component_id="chatterbox-multilingual",
-            requires_clone_audio=True, supports_instruct=False,
-            supports_inline_tags=True,
-            description="Motore specializzato per chunk con tag inline ed emozioni; solo profilo A, uso privato/test.",
-            license="solo uso privato/test (licenza non bloccante)",
-            license_status="info", devices=["cuda"], min_vram_gb=3.5,
-            recommended_vram_gb=6.0, size_gb=2.0, profile="A",
-            profile_note="Solo profilo A; integrazione bloccata finché licenza/italiano/tag non sono verificati.",
-            downloadable=False,
+            size_gb=4.52, profile="A",
         ),
     ]
 
@@ -137,7 +131,100 @@ class Qwen3TtsAdapter(TtsEngineAdapter):
         return list(self._VARIANTS)
 
 
-ADAPTERS = {Qwen3TtsAdapter.id: Qwen3TtsAdapter()}
+class ChatterboxAdapter(TtsEngineAdapter):
+    id = "chatterbox"
+
+    _VARIANTS = [
+        EngineCapabilities(
+            engine_id="chatterbox",
+            variant_id="chatterbox-multilingual",
+            label="Chatterbox Multilingual (clonazione, tag ed emozioni)",
+            component_id="chatterbox-multilingual",
+            requires_clone_audio=True,
+            supports_inline_tags=True,
+            supports_rolling_context=True,
+            output_sr=24000,
+            max_chars=500,
+            description=(
+                "Clona la voce da un riferimento audio e supporta tag/emozioni; 23 lingue. "
+                "Caricato offline dal componente locale."
+            ),
+            license="MIT", license_status="verified",
+            devices=["cuda", "cpu"], min_vram_gb=3.5, recommended_vram_gb=6.0,
+            size_gb=3.21, profile="A",
+            profile_note="Profilo A: GPU consigliata; in CPU possibile ma lento.",
+            worker="chatterbox_worker.py", runtime="sidecar312",
+        ),
+    ]
+
+    def capabilities(self) -> List[EngineCapabilities]:
+        return list(self._VARIANTS)
+
+
+class Audio8Adapter(TtsEngineAdapter):
+    id = "audio8"
+
+    _VARIANTS = [
+        EngineCapabilities(
+            engine_id="audio8",
+            variant_id="audio8-realistic-air-0.6b",
+            label="Audio8 Realistic-Air 0.6B (clonazione, 44.1 kHz)",
+            component_id="audio8-realistic-air",
+            requires_clone_audio=False,
+            supports_rolling_context=True,
+            output_sr=44100,
+            max_chars=400,
+            description=(
+                "TTS realistico con clonazione opzionale dal riferimento (trascrizione obbligatoria); "
+                "codec interno a 44.1 kHz."
+            ),
+            license="Apache-2.0", license_status="verified",
+            devices=["cuda", "cpu"], min_vram_gb=1.5, recommended_vram_gb=3.0,
+            size_gb=2.57, profile="A",
+            profile_note="Profilo A: GPU consigliata per la qualità; in CPU possibile ma lento.",
+            worker="audio8_worker.py", runtime="sidecar312",
+        ),
+    ]
+
+    def capabilities(self) -> List[EngineCapabilities]:
+        return list(self._VARIANTS)
+
+
+class Lfm3AudioAdapter(TtsEngineAdapter):
+    id = "lfm3-audio"
+
+    _VARIANTS = [
+        EngineCapabilities(
+            engine_id="lfm3-audio",
+            variant_id="lfm3-audio-2b-tts",
+            label="LFM3-Audio 2B TTS (voci maschile/femminile)",
+            component_id="lfm3-audio-2b-q8",
+            requires_clone_audio=False,
+            supports_rolling_context=False,
+            output_sr=24000,
+            max_chars=600,
+            description=(
+                "Sintesi via llama-tts (GGUF Q8); 18 lingue tra cui italiano. "
+                "Riusa il componente QA: nessun download aggiuntivo. Cloning non garantito per questo modello."
+            ),
+            license="LFM Open License v1.0", license_status="review",
+            devices=["cuda", "cpu"], min_vram_gb=0.0, recommended_vram_gb=0.0,
+            size_gb=2.15, profile="B",
+            profile_note="Profilo B: gira anche solo su CPU (-ngl 0); override con RVC_LFM_NGL.",
+            worker="lfm_tts_worker.py", runtime="legacy",
+        ),
+    ]
+
+    def capabilities(self) -> List[EngineCapabilities]:
+        return list(self._VARIANTS)
+
+
+ADAPTERS = {
+    Qwen3TtsAdapter.id: Qwen3TtsAdapter(),
+    ChatterboxAdapter.id: ChatterboxAdapter(),
+    Audio8Adapter.id: Audio8Adapter(),
+    Lfm3AudioAdapter.id: Lfm3AudioAdapter(),
+}
 
 
 def adapter_for(engine_id: str = "qwen3-tts") -> TtsEngineAdapter:
@@ -147,8 +234,22 @@ def adapter_for(engine_id: str = "qwen3-tts") -> TtsEngineAdapter:
     return adapter
 
 
+def find_caps(variant_id: str) -> EngineCapabilities:
+    """Risolve una variante a prescindere dall'adapter che la possiede."""
+    for adapter in ADAPTERS.values():
+        try:
+            return adapter.variant(variant_id)
+        except KeyError:
+            continue
+    raise KeyError("variante TTS sconosciuta: %s" % variant_id)
+
+
 def capabilities_list(engine_id: str = "qwen3-tts") -> List[Dict[str, Any]]:
     return [item.to_dict() for item in adapter_for(engine_id).capabilities()]
+
+
+def all_capabilities() -> List[Dict[str, Any]]:
+    return [item.to_dict() for adapter in ADAPTERS.values() for item in adapter.capabilities()]
 
 
 def recommend_variants(vram_gb: float = 0.0, ram_gb: float = 0.0, wants_tags: bool = False) -> List[str]:
@@ -160,6 +261,13 @@ def recommend_variants(vram_gb: float = 0.0, ram_gb: float = 0.0, wants_tags: bo
         items.append("qwen3-tts-1.7b-base")
         if wants_tags:
             items.append("chatterbox-multilingual")
+    if 2.0 <= vram < 8.0:
+        items.append("audio8-realistic-air-0.6b")
     if vram < 4.0 or (vram == 0.0 and ram < 16.0):
+        items.append("lfm3-audio-2b-tts")
         items.append("qwen3-tts-1.7b-base")
-    return items
+    unique: List[str] = []
+    for item in items:
+        if item not in unique:
+            unique.append(item)
+    return unique

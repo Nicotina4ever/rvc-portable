@@ -46,12 +46,23 @@ export const ttsView = {
       return (runtime.variants || []).find((item) => item.variant_id === current.tts.variant_id) || null;
     }
 
+    function runtimeReadyFor(variant) {
+      if (!runtime || !runtime.runtime) return false;
+      if (variant && variant.runtime === "sidecar312") {
+        const sidecar = runtime.runtime.sidecar312 || {};
+        return Boolean(sidecar.available);
+      }
+      return Boolean(runtime.runtime.available);
+    }
+
     function renderRuntime() {
       clear(runtimeHost);
       if (!runtime) return;
       const ok = runtime.runtime && runtime.runtime.available;
+      const sidecar = (runtime.runtime && runtime.runtime.sidecar312) || { available: false };
+      const needsSidecar = (runtime.variants || []).some((item) => item.runtime === "sidecar312");
       const missing = (runtime.variants || []).filter((item) => !item.model_installed);
-      runtimeHost.hidden = ok && missing.length === 0;
+      runtimeHost.hidden = ok && (!needsSidecar || sidecar.available) && missing.length === 0;
       if (runtimeHost.hidden) return;
       const rows = h("ul", { class: "component-list" });
       missing.forEach((item) => {
@@ -83,6 +94,9 @@ export const ttsView = {
           h("p", { class: "field-hint", text: t("tts.profileLine", { profile: hw.profile || "?", vram: hw.vram_gb || 0, ram: hw.ram_gb || 0, lfm: hw.lfm_model || "-" }) }),
           div("status-row", h("span", { class: "status-dot dot-" + (ok ? "ok" : "bad") }),
             h("span", { class: "status-value", text: ok ? t("tts.runtimeReady") : t("tts.runtimeMissing") })),
+          needsSidecar ? div("status-row", h("span", { class: "status-dot dot-" + (sidecar.available ? "ok" : "bad") }),
+            h("span", { class: "status-value", text: sidecar.available ? t("tts.runtimeSidecarReady") : t("tts.runtimeSidecar") + " · " + t("tts.runtimeMissing") })) : null,
+          needsSidecar && !sidecar.available ? h("p", { class: "field-hint", text: sidecar.error || t("tts.runtimeSidecarMissing") }) : null,
           h("p", { class: "field-hint", text: ok ? t("tts.modelsHint") : (runtime.runtime.error || t("tts.runtimeHint")) }),
           rows,
         ],
@@ -130,10 +144,18 @@ export const ttsView = {
       const preferred = Array.from(variantSelect.options).find((o) => !o.disabled && o.value.includes("customvoice"));
       if (preferred) variantSelect.value = preferred.value;
       const variantHelp = h("p", { class: "field-hint", id: "tts-new-variant-help" });
-      const variantNote = (id) => id.includes("customvoice") ? t("tts.variantCustomHelp") : id.includes("voicedesign") ? t("tts.variantDesignHelp") : t("tts.variantBaseHelp");
+      const variantNote = (item) => {
+        if (!item) return "";
+        if (item.supports_inline_tags) return t("tts.variantChatterboxHelp");
+        if (item.supports_instruct && item.requires_instruction) return t("tts.variantDesignHelp");
+        if (item.supports_instruct && item.speakers && item.speakers.length) return t("tts.variantCustomHelp");
+        if (item.engine_id === "audio8") return t("tts.variantAudio8Help");
+        if (item.engine_id === "lfm3-audio") return t("tts.variantLfmHelp");
+        return t("tts.variantBaseHelp");
+      };
       const updateVariantHelp = () => {
         const item = variants.find((x) => x.variant_id === variantSelect.value);
-        variantHelp.textContent = item ? variantNote(String(item.variant_id)) + (item.description ? " " + item.description : "") : "";
+        variantHelp.textContent = item ? variantNote(item) + (item.description ? " " + item.description : "") : "";
       };
       variantSelect.addEventListener("change", updateVariantHelp);
       updateVariantHelp();
@@ -332,7 +354,7 @@ export const ttsView = {
         }
         const textArea = h("textarea", { class: "input tts-chunk-edit", rows: "3", "aria-label": t("tts.chunkText"), placeholder: t("tts.textPlaceholder") });
         textArea.value = chunk.text || "";
-        const ttsInput = h("input", { class: "input", type: "text", value: chunk.tts_text || "", placeholder: t("tts.ttsTextPlaceholder") });
+        const ttsInput = h("input", { class: "input", type: "text", value: chunk.tts_text || "", placeholder: t("tts.ttsTextPlaceholder"), "aria-label": t("tts.ttsTextPlaceholder") });
         const lockBtn = btn(chunk.locked ? t("tts.unlock") : t("tts.lock"), {
           variant: "ghost",
           onClick: async () => {
@@ -353,6 +375,10 @@ export const ttsView = {
         if (variant && variant.supports_instruct) {
           instructionInput = h("input", { class: "input", type: "text", value: chunk.instruction || "", placeholder: t("tts.instructionPlaceholder") });
           chunkPanel.appendChild(instructionInput);
+        } else if (variant && variant.supports_inline_tags) {
+          chunkPanel.appendChild(h("p", { class: "field-hint", text: t("tts.inlineTagsHint") }));
+        } else if (variant && variant.engine_id === "lfm3-audio") {
+          chunkPanel.appendChild(h("p", { class: "field-hint", text: t("tts.lfmNoInstruct") }));
         } else {
           chunkPanel.appendChild(h("p", { class: "field-hint", text: t("tts.baseNoInstruct") }));
         }
@@ -372,7 +398,7 @@ export const ttsView = {
           try { await save(); toast.success(t("tts.chunkSaved")); renderEditor(); } catch (err) { toast.error(err); }
         } });
         const regen = btn(t("tts.generateChunk"), {
-          variant: "primary", iconName: "play", disabled: !(runtime && runtime.runtime && runtime.runtime.available),
+          variant: "primary", iconName: "play", disabled: !runtimeReadyFor(variant),
           onClick: async () => {
             regen.disabled = true;
             try {
@@ -897,7 +923,7 @@ export const ttsView = {
       samplesBox.appendChild(h("p", { class: "field-hint", text: t("tts.samplesHint") }));
       sampleSlots.forEach(([slot, label]) => {
         const currentSample = ((project.tts && project.tts.samples) || {})[slot] || {};
-        const sampleInput = h("input", { class: "input input-mono", type: "text", value: currentSample.audio ? (currentSample.audio.startsWith("samples/") ? "" : currentSample.audio) : "", placeholder: t("tts.samplePlaceholder") });
+        const sampleInput = h("input", { class: "input input-mono", type: "text", value: currentSample.audio ? (currentSample.audio.startsWith("samples/") ? "" : currentSample.audio) : "", placeholder: t("tts.samplePlaceholder"), "aria-label": label + " · " + t("tts.samplePlaceholder") });
         const browse = btn(t("common.browse"), { variant: "secondary", iconName: "folder", onClick: async () => {
           try { const picked = await endpoints.fileDialog("audio", label, sampleInput.value); if (picked && !picked.canceled && picked.path) sampleInput.value = picked.path; } catch (err) { toast.error(err); }
         } });
@@ -925,7 +951,7 @@ export const ttsView = {
         },
       });
       samplesBox.appendChild(div("button-row", assignBtn));
-      voiceSettings.push(samplesBox);
+      if (!variant || variant.requires_clone_audio || variant.supports_rolling_context) voiceSettings.push(samplesBox);
       const variantSelect = h("select", { class: "select", "aria-label": t("tts.variant") });
       (runtime.variants || []).forEach((item) => {
         const opt = h("option", { value: item.variant_id, text: item.label + (item.model_installed ? "" : " — " + t("tts.modelMissing")) });
@@ -938,7 +964,8 @@ export const ttsView = {
         try {
           current = (await endpoints.ttsPatch(project.id, { tts: { variant_id: variantSelect.value } })).project;
           toast.success(t("tts.variantSaved"));
-          if (String(variantSelect.value).includes("base") && (current.rvc || {}).target_audio) {
+          const picked = (runtime.variants || []).find((x) => x.variant_id === variantSelect.value) || {};
+          if ((picked.requires_clone_audio || picked.engine_id === "audio8") && (current.rvc || {}).target_audio) {
             try {
               const data = await endpoints.ttsReferenceFromTarget(project.id, "");
               current = data.project;
@@ -951,7 +978,7 @@ export const ttsView = {
       voiceSettings.push(div("tts-speaker-row", h("span", { class: "field-hint", text: t("tts.variant") }), variantSelect));
       if (variant) voiceSettings.push(h("p", { class: "field-hint", text: (variant.description || "") + " · " + t("tts.license") + ": " + (variant.license || "?") + (variant.profile ? " · " + variant.profile : "") }));
       if (variant && variant.supports_instruct && variant.speakers && variant.speakers.length) {
-        const speaker = h("select", { class: "select" });
+        const speaker = h("select", { class: "select", "aria-label": t("tts.speaker") });
         variant.speakers.forEach((name) => {
           const opt = h("option", { value: name, text: name });
           if (name === (project.tts.speaker || "")) opt.selected = true;
@@ -966,17 +993,32 @@ export const ttsView = {
         voiceSettings.push(div("tts-speaker-row", h("span", { class: "field-hint", text: t("tts.speaker") }), speaker));
         if (project.tts.speaker_source === "lfm") voiceSettings.push(h("p", { class: "field-hint", text: t("tts.speakerLfm") }));
       }
+      if (variant && variant.engine_id === "lfm3-audio") {
+        const voice = h("select", { class: "select", "aria-label": t("tts.voiceLabel") });
+        [["female", t("tts.voiceFemale")], ["male", t("tts.voiceMale")]].forEach(([value, label]) => {
+          const opt = h("option", { value, text: label });
+          if (value === (project.tts.voice || "female")) opt.selected = true;
+          voice.appendChild(opt);
+        });
+        voice.addEventListener("change", async () => {
+          try {
+            current = (await endpoints.ttsPatch(project.id, { tts: { voice: voice.value } })).project;
+            toast.success(t("tts.voiceSaved"));
+          } catch (err) { toast.error(err); }
+        });
+        voiceSettings.push(div("tts-speaker-row", h("span", { class: "field-hint", text: t("tts.voiceLabel") }), voice));
+      }
       const voiceBlock = voiceSettings.length || (variant && variant.label)
         ? h("details", { class: "tts-settings" }, h("summary", { text: t("tts.voiceSettings") + (variant ? " · " + variant.label : "") }), ...voiceSettings)
         : null;
 
       /* riferimento Base */
       let refBlock = null;
-      if (variant && variant.requires_clone_audio) {
+      if (variant && (variant.requires_clone_audio || variant.engine_id === "audio8")) {
         const qaReady = Boolean(runtime && runtime.qa && runtime.qa.available);
         const ref = project.tts.reference || {};
-        const refAudio = h("input", { class: "input input-mono", type: "text", value: ref.audio || "", placeholder: t("tts.referencePlaceholder") });
-        const refText = h("input", { class: "input", type: "text", value: ref.transcript || "", placeholder: t("tts.transcriptPlaceholder") });
+        const refAudio = h("input", { class: "input input-mono", type: "text", value: ref.audio || "", placeholder: t("tts.referencePlaceholder"), "aria-label": t("tts.referenceLabel") });
+        const refText = h("input", { class: "input", type: "text", value: ref.transcript || "", placeholder: t("tts.transcriptPlaceholder"), "aria-label": t("tts.transcriptPlaceholder") });
         const transcribeBtn = btn(t("tts.transcribeLfm"), { variant: "ghost", disabled: !qaReady });
         async function transcribe() {
           if (!qaReady || !refAudio.value.trim()) return;
@@ -1020,8 +1062,9 @@ export const ttsView = {
             } catch (err) { toast.error(err); }
           },
         });
+        const refHint = variant.requires_clone_audio ? t("tts.referenceHint") : t("tts.referenceHintOptional");
         refBlock = div("tts-ref tts-subsection",
-          div("tts-label-row", h("span", { class: "field-label", text: t("tts.referenceLabel") }), helpTip(t("tts.referenceHint"))),
+          div("tts-label-row", h("span", { class: "field-label", text: t("tts.referenceLabel") }), helpTip(refHint)),
           div("path-row", refAudio, browse), refText, div("button-row", fromTarget, saveRef, transcribeBtn));
       }
 
