@@ -125,9 +125,10 @@ Su macOS/Linux: `./setup.sh` e `./run.sh`.
 Aggiornando il runtime in futuro, cambia `--tag` (es. `runtime-v3.2.1`) e rilancia il comando:
 `install.conf` verrà aggiornato con il nuovo hash.
 
-La release **`runtime-components-v1.0`** ospita `RVC-Portable-llama-runtime-win-x64.zip`
-(contenuto `runtime/llama/`), scaricato dal componente omonimo del catalogo. Se aggiorni i
-binari llama ricrea l'archivio e aggiorna `sha256`/`size` in `app/components/catalog.json`.
+La release **`v3.5.0`** ospita anche `RVC-Portable-training-pretrained-v2-48k.zip` (pesi
+training v2 48 kHz, scaricati su richiesta) e `RVC-Portable-macOS-arm64.zip`. I componenti
+opzionali del catalogo (es. runtime llama) devono essere ospitati in una release e referenziati
+in `app/components/catalog.json`; i vecchi asset di supporto non vengono conservati.
 
 Il lock del runtime unificato Windows è `requirements/locks/windows-py312-runtime.txt`
 (rigenerabile con `runtime\python.exe -m pip freeze`). Se `RUNTIME_WINDOWS_URL` in

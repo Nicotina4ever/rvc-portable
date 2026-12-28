@@ -128,8 +128,8 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 
 ## Fase 1 del piano (27/12/2026)
 
-- **Pesi training inclusi**: `setup.bat` scarica e verifica il pacchetto v2 48 kHz
-  (`training-v1.0`). Per l'addestramento nuovo sono supportati solo **v2 a 48 kHz**;
+- **Pesi training**: il pacchetto v2 48 kHz è scaricabile su richiesta (`--with-training` o UI)
+  dalla release `v3.5.0`. Per l'addestramento nuovo sono supportati solo **v2 a 48 kHz**;
   i pacchetti v1/32k/40k sono stati rimossi dal catalogo.
 - **Tutto nella cartella del progetto**: modelli e download in `models/`, temporanei di
   `setup.bat` in `.tmp/setup`, niente cache di sistema. Impostazioni → **Spazio e manutenzione**

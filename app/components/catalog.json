@@ -428,7 +428,7 @@
         "members_prefix": "pretrained_v2/",
         "sha256": "47683734a975da92c5a2576a50e734cbee9a060ce8ec7579a17af5e3ff52b1a7",
         "size": 436536452,
-        "url": "https://github.com/Nicotina4ever/rvc-portable/releases/download/training-v1.0/RVC-Portable-training-pretrained-v2-48k.zip"
+        "url": "https://github.com/Nicotina4ever/rvc-portable/releases/download/v3.5.0/RVC-Portable-training-pretrained-v2-48k.zip"
       },
       "family": "pretrained_v2",
       "files": [
