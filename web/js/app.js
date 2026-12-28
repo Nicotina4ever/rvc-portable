@@ -157,6 +157,11 @@ function openHelp() {
     list,
     h("h3", { class: "help-heading", text: t("help.aboutTitle") }),
     h("p", { class: "help-text", text: t("help.aboutText") }),
+    h("h3", { class: "help-heading", text: t("help.contactTitle") }),
+    div("help-links",
+      h("a", { href: "https://www.nicolalanci.com", target: "_blank", rel: "noopener noreferrer", text: "nicolalanci.com" }),
+      h("a", { href: "mailto:info@nicolalanci.com", text: "info@nicolalanci.com" }),
+      h("a", { href: "https://github.com/Nicotina4ever", target: "_blank", rel: "noopener noreferrer", text: "GitHub" })),
     h("p", { class: "help-version", text: t("advanced.version") + ": " + (meta.version || state.version || "3.5.0") })
   );
   panelModal({ title: t("help.title"), content, okLabel: t("help.close") });

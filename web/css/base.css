@@ -282,32 +282,26 @@ svg {
   flex: none;
   border-radius: 50%;
   background: var(--text-mute);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-mute) 22%, transparent);
 }
 
 .dot-ok {
   background: var(--success);
-  box-shadow: 0 0 0 3px var(--success-soft);
 }
 
 .dot-warn {
   background: var(--warning);
-  box-shadow: 0 0 0 3px var(--warning-soft);
 }
 
 .dot-bad {
   background: var(--danger);
-  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .dot-neutral {
   background: var(--text-mute);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-mute) 20%, transparent);
 }
 
 .dot-info {
   background: var(--info);
-  box-shadow: 0 0 0 3px var(--info-soft);
 }
 
 .status-pill[data-state="ok"] {
@@ -332,7 +326,6 @@ svg {
 
 .status-pill[data-state="unknown"] .status-dot {
   background: var(--warning);
-  box-shadow: 0 0 0 3px var(--warning-soft);
 }
 
 /* ------------------------------------------------------------- app shell */
@@ -354,18 +347,6 @@ svg {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  animation: view-in var(--slow) var(--ease);
-}
-
-@keyframes view-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .view-header {
@@ -435,33 +416,38 @@ svg {
 
 .footer-sse[data-status="connected"] .status-dot {
   background: var(--success);
-  box-shadow: 0 0 0 3px var(--success-soft);
 }
 
 .footer-sse[data-status="connecting"] .status-dot {
   background: var(--warning);
-  box-shadow: 0 0 0 3px var(--warning-soft);
-  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .footer-sse[data-status="offline"] .status-dot {
   background: var(--danger);
-  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .footer-credits {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
   color: var(--text-dim);
   font-weight: 600;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
+.footer-credits a {
+  color: var(--text-dim);
+  text-decoration: none;
+}
+
+.footer-credits a:hover,
+.footer-credits a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.footer-sep {
+  color: var(--text-mute);
 }
 
 /* ------------------------------------------------------------ auth screen */

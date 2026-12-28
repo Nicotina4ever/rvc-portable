@@ -13,28 +13,28 @@
   color-scheme: dark;
 
   /* superfici */
-  --bg: #080410;
-  --bg-elevated: #0e0719;
-  --surface: #140b24;
-  --surface-2: #1b1033;
-  --surface-3: #251643;
-  --surface-hover: #2e1c52;
-  --border: #382858;
-  --border-strong: #533b80;
+  --bg: #0c0714;
+  --bg-elevated: #120a1d;
+  --surface: #181023;
+  --surface-2: #21152f;
+  --surface-3: #2c1c40;
+  --surface-hover: #362350;
+  --border: #3d2b55;
+  --border-strong: #5a407d;
   --overlay: rgba(5, 2, 12, 0.76);
 
   /* testo */
-  --text: #f8f3fb;
-  --text-dim: #cbb8e5;
-  --text-mute: #9d89bc;
-  --text-inverse: #0a0414;
+  --text: #f7f2fb;
+  --text-dim: #d0c0e2;
+  --text-mute: #a18fb8;
+  --text-inverse: #0c0714;
 
   /* accento */
   --accent: #7531fe;
-  --accent-strong: #b79cff;
-  --accent-hover: #5a1fd4;
+  --accent-strong: #bfa1fe;
+  --accent-hover: #5f23df;
   --accent-2: #e4469b;
-  --accent-soft: rgba(117, 49, 254, 0.2);
+  --accent-soft: rgba(117, 49, 254, 0.18);
   --accent-contrast: #ffffff;
   --focus: #c9b3ff;
 
@@ -49,8 +49,8 @@
   --info-soft: rgba(124, 196, 255, 0.15);
 
   /* waveform canvas */
-  --wave-played: #b79cff;
-  --wave-rest: #33224f;
+  --wave-played: #bfa1fe;
+  --wave-rest: #35244f;
 
   /* tipografia */
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
@@ -75,17 +75,17 @@
   --space-8: 56px;
 
   /* raggi */
-  --radius-xs: 6px;
-  --radius-sm: 9px;
-  --radius-md: 13px;
-  --radius-lg: 18px;
-  --radius-xl: 25px;
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
   /* ombre */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-2: 0 12px 32px rgba(3, 1, 9, 0.5);
-  --shadow-3: 0 24px 64px rgba(3, 1, 9, 0.65);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
   --glow-accent: 0 0 0 1px rgba(117, 49, 254, 0.28);
 
   /* motion */
@@ -107,12 +107,12 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #faf5f9;
+  --bg: #f8f2fb;
   --bg-elevated: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f5edf6;
-  --surface-3: #ede0f0;
-  --surface-hover: #f1e6f6;
+  --surface-2: #f4ebf8;
+  --surface-3: #eadef2;
+  --surface-hover: #f0e4f6;
   --border: #dfcfe8;
   --border-strong: #c2add5;
   --overlay: rgba(34, 19, 47, 0.42);

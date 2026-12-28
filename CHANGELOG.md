@@ -16,6 +16,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - Spazio: componenti raggruppati (Motori TTS, QA e runtime, Addestramento), etichette leggibili
   al posto di `tts-model`/`training-assets`, riepilogo installati e scroll diretto alla sezione
   quando si arriva da Voce.
+- Design pass anti-slop (core + `antislop-ui`): superfici viola scuro derivate dal logo
+  (`#7531fe`, `#e4469b`), un solo accento per azioni/stati, raggi più stretti, card piatte,
+  etichette in minuscolo naturale, badge non più pillola, niente glow sui punti di stato né
+  animazione all'apertura delle viste, zona di caricamento a nastro.
+- Footer: "Powered by Nicola Lanci" apre il sito; aggiunti i link a nicolalanci.com,
+  info@nicolalanci.com e GitHub (anche in Aiuto → Contatti e Avanzate → Informazioni).
+  Il banner GitHub resta, su richiesta dell'autore.
 
 ### Aggiunto (profili runtime)
 

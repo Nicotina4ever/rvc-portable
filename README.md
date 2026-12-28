@@ -390,6 +390,7 @@ OAuth PKCE with your own App Key ([docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md)). And
 ## 📄 Crediti
 
 - **Autore / progetto**: Nicola Lanci — [www.nicolalanci.com](https://www.nicolalanci.com)
+- **Contatti**: [info@nicolalanci.com](mailto:info@nicolalanci.com) · [GitHub](https://github.com/Nicotina4ever)
 - **Motore**: [RVC Project](https://github.com/RVC-Project) (MIT), [Transformers](https://github.com/huggingface/transformers) (Apache-2.0),
   [PyTorch](https://pytorch.org) (BSD),
   [Faiss](https://github.com/facebookresearch/faiss) (MIT), [PyAV](https://github.com/PyAV-Org/PyAV) (BSD).

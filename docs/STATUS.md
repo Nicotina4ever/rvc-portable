@@ -226,3 +226,6 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 - Spazio raggruppa i componenti in Motori TTS, QA e runtime, Addestramento; niente più
   identificatori tecnici (`tts-model`, `qa-model`) nelle righe.
 - Asset statici con `Cache-Control: no-cache`; test: 290 passati, 7 saltati; check web/UI/copy/i18n verdi.
+- Design pass anti-slop: palette dal logo (viola/rosa) sulle superfici scure, etichette in
+  minuscolo naturale, badge e raggi più sobri, card piatte, niente glow/animazioni decorative,
+  dropzone a nastro; footer con link a sito, email e GitHub dell'autore.

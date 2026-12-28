@@ -375,7 +375,10 @@ export const advancedView = {
         kvRow(t("advanced.platform"), String(platform)),
         kvRow(t("advanced.python"), String(python)),
         kvRow(t("advanced.credits"), t("advanced.creditsValue")),
-        h("p", { class: "about-credits", text: t("advanced.creditsValue") }),
+        div("about-links",
+          h("a", { href: "https://www.nicolalanci.com", target: "_blank", rel: "noopener noreferrer", text: "nicolalanci.com" }),
+          h("a", { href: "mailto:info@nicolalanci.com", text: "info@nicolalanci.com" }),
+          h("a", { href: "https://github.com/Nicotina4ever", target: "_blank", rel: "noopener noreferrer", text: "GitHub" })),
         div(
           "button-row",
           btn(t("common.refresh"), { variant: "secondary", iconName: "refresh", onClick: () => refreshAll() }),

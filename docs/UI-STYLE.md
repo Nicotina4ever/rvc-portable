@@ -8,9 +8,28 @@ e `tools/check_ui.py`. Sono riscritte per questo progetto; le fonti sono citate 
 Console audio compatta per chi registra, addestra e monta. Non è una landing page e non deve
 sembrarlo: niente hero, niente card promozionali, niente numeri inventati.
 
-La palette viene dal logo (viola `#7531fe`, rosa `#e4469b`, malva `#ab83c6`, fondo `#080410`),
-usata con parsimonia: il colore indica azione o stato, non decorazione. I titoli usano
-Bricolage Grotesque (variabile, in `web/fonts/`), il corpo resta in Segoe UI di sistema.
+La palette viene dal logo (viola `#7531fe`, rosa `#e4469b`, sfumature `#b389ca`/`#bfa1fe`/
+`#5b1c98`): le superfici sono viola scuro derivate dal logo nel tema scuro e lilla chiaro in
+quello chiaro, mentre viola e rosa restano gli accenti di azione e stato. Il colore non è un
+lavaggio su ogni controllo. I titoli usano Bricolage Grotesque (variabile, in `web/fonts/`),
+il corpo resta in Segoe UI di sistema.
+
+### Design Read (anti-slop)
+
+Direzione: console audio desktop per chi registra, addestra e monta; linguaggio compatto e
+utilitaristico, superfici viola scuro dal logo e accenti viola/rosa.
+
+- Dial: **ENERGY 1 / RHYTHM 2 / MOTION 1**.
+- Perché superfici dal logo ma non viola ovunque: il viola su ogni controllo rendeva la UI un
+  template "purple-and-black"; ora le superfici derivano dal viola profondo del logo e il
+  colore pieno resta su azione, stato e focus.
+- Perché etichette in maiuscolo solo su badge/stati: le etichette comuni (`Progetto attivo`,
+  `VRAM`, `GPU`) sono tornate in minuscolo naturale con l'iniziale maiuscola per leggibilità;
+  le targhette di stato restano riconoscibili ma senza tutte le lettere maiuscole.
+- Perché niente ombre/glow su card e bottoni: la gerarchia viene da bordo, contrasto e
+  spaziatura; ombra solo su modali/toast.
+- Perché la zona di caricamento è un nastro: il riquadro vuoto con icona incorniciata era un
+  pattern generico; ora icona, istruzione e pulsante stanno su una riga compatta.
 
 ## Checklist prima di pubblicare una vista
 
