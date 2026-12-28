@@ -18,6 +18,11 @@ in `docs/ENGINE-STUDY.md` e gli esperimenti in `docs/SPIKE-TTS.md`.
 Tutti i motori girano nello stesso **runtime unificato**: Python 3.12.10, torch 2.7.1+cu118,
 transformers 4.57.3 (`runtime/`, con `runtime/llama/` per LFM).
 
+LFM usa il componente `llama-runtime-win-x64` (Windows) e il modello `lfm3-audio-2b-q8`,
+entrambi scaricabili/rimovibili da **Spazio e manutenzione**; su macOS/Linux il runtime
+llama per LFM non è disponibile. RVC usa CUDA o MPS (sperimentale); i worker TTS usano
+CUDA se presente, altrimenti CPU.
+
 ## Come funziona l'integrazione
 
 - Ogni motore è un adapter in `app/tts/engines.py` con capacità dichiarate: clonazione,
