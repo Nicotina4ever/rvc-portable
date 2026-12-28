@@ -43,8 +43,8 @@ REQUIRED_FILES = [
     "docs/INSTALL.md",
     "docs/PUBLISHING.md",
     "requirements/base.txt",
-    "requirements/engine-windows.txt",
-    "requirements/engine-posix.txt",
+    "requirements/runtime.txt",
+    "requirements/extras.txt",
     "tools/bootstrap.py",
     "tools/build_runtime_asset.py",
 ]

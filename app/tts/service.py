@@ -31,21 +31,10 @@ from .worker_client import TtsWorkerClient
 from .worker_errors import WorkerError
 
 
-def resolve_tts_python(paths, runtime: str = "legacy") -> str:
+def resolve_tts_python(paths) -> str:
     env = os.environ.get("RVC_TTS_PYTHON", "").strip()
     if env and os.path.isfile(env):
         return env
-    if runtime == "sidecar312":
-        for candidate in (
-            os.path.join(paths.app_root, "runtime312", "python.exe"),
-            os.path.join(paths.app_root, "runtime312", "bin", "python3"),
-        ):
-            if os.path.isfile(candidate):
-                return candidate
-        raise TtsError(
-            "Runtime sidecar Python 3.12 non installato: serve il componente runtime TTS (runtime312)",
-            "tts_runtime_missing",
-        )
     candidates = (
         os.path.join(paths.app_root, "runtime", "python.exe"),
         os.path.join(paths.app_root, "runtime", "bin", "python3"),
@@ -85,11 +74,6 @@ class TtsService:
             runtime_ok, runtime_error = True, ""
         except TtsError as exc:
             python, runtime_ok, runtime_error = "", False, exc.message
-        try:
-            sidecar_python = resolve_tts_python(self.paths, "sidecar312")
-            sidecar_ok, sidecar_error = True, ""
-        except TtsError as exc:
-            sidecar_python, sidecar_ok, sidecar_error = "", False, exc.message
         components = {item["id"]: item for item in self.component_service.list_components()}
         variants = []
         for caps in all_capabilities():
@@ -101,10 +85,7 @@ class TtsService:
             })
         return {
             "hardware": detect_hardware(),
-            "runtime": {
-                "available": runtime_ok, "python": python, "error": runtime_error,
-                "sidecar312": {"available": sidecar_ok, "python": sidecar_python, "error": sidecar_error},
-            },
+            "runtime": {"available": runtime_ok, "python": python, "error": runtime_error},
             "variants": variants,
             "qa": {"available": qa_available(self.paths)},
             "worker_script": os.environ.get("RVC_TTS_WORKER") or os.path.join(self.paths.app_root, "app", "tts", "qwen_worker.py"),
@@ -148,7 +129,7 @@ class TtsService:
         chunk = next((item for item in project.get("chunks") or [] if item.get("id") == chunk_id), None)
         if chunk is None:
             raise TtsError("Chunk non trovato", "tts_chunk_not_found")
-        python = resolve_tts_python(self.paths, caps.runtime)
+        python = resolve_tts_python(self.paths)
         model_path, component_id, model_version = self._model_path(variant_id)
         worker_script = os.environ.get("RVC_TTS_WORKER") or os.path.join(self.paths.app_root, "app", "tts", caps.worker)
         if not os.path.isfile(worker_script):

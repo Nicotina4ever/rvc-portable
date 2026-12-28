@@ -1,5 +1,8 @@
 # Studio motori TTS — conclusioni (20/12/2026)
 
+> Documento storico: dalla 3.5.0 tutti i motori usano il **runtime unificato Python 3.12**
+> (`runtime/`), senza runtime laterali né overlay `cbdeps`.
+
 Fonti studiate in locale (poi rimosse per spazio; sorgenti MIT su GitHub):
 - `github.com/timoncool/speech-studio` (MIT, Rust/C++ nativo, sei motori, MCP locale e API OpenAI-compatibile; solo riferimento, nessuna dipendenza runtime).
 - `github.com/timoncool/dub-studio` (MIT; drama-rs con esperti in RAM; audio.cpp/Higgs).

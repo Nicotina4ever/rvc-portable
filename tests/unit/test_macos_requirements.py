@@ -1,4 +1,4 @@
-"""Guardie macOS/POSIX: pin con wheel pronte, script del bundle e workflow presenti."""
+"""Guardie runtime unificato: requirements con wheel pronte e bundle macOS 3.12."""
 
 from __future__ import annotations
 
@@ -12,17 +12,21 @@ def _pins(name: str) -> list:
     return [line.split("#", 1)[0].strip() for line in lines if line.strip() and not line.lstrip().startswith("#")]
 
 
-def test_posix_pins_use_prebuilt_wheels():
+def test_unified_requirements():
     base = _pins("base.txt")
-    engine = _pins("engine-posix.txt")
-    assert "av==12.3.0" in base
-    assert "av==12.3.0" in engine
-    assert "av==10.0.0" not in base and "av==10.0.0" not in engine
+    runtime = _pins("runtime.txt")
+    extras = _pins("extras.txt")
+    assert "av==15.1.0" in base
+    assert "numpy==1.26.4" in base
     assert "soundfile==0.13.1" in base
-    assert "ffmpeg-python==0.2.0" in engine
-    # tensorboardX 2.6.1 vuole protobuf>=4.22.3, in conflitto con il pin 3.20.3
-    assert "tensorboardX==2.6" in engine
-    assert "tensorboardX==2.6.1" not in engine
+    assert "torch==2.7.1" in runtime
+    assert "transformers==4.57.3" in runtime
+    assert "accelerate==1.12.0" in runtime
+    assert "torchfcpe==0.0.4" in runtime
+    assert "chatterbox-tts==0.1.3" in extras
+    assert "qwen-tts==0.1.1" in extras
+    assert not (ROOT / "requirements" / "engine-posix.txt").exists()
+    assert not (ROOT / "requirements" / "engine-windows.txt").exists()
 
 
 def test_macos_bundle_script_and_workflow():
@@ -31,8 +35,9 @@ def test_macos_bundle_script_and_workflow():
     assert script.is_file() and workflow.is_file()
     text = script.read_text(encoding="utf-8")
     assert "python-build-standalone" in text
-    assert "--no-build-isolation" in text
+    assert "requirements/runtime.txt" in text
+    assert "Python 3.12" in text
     assert "RVC Portable.app" in text
     yml = workflow.read_text(encoding="utf-8")
-    assert "macos-15" in yml and "macos-15-intel" in yml
+    assert "runs-on: macos-15" in yml
     assert "gh release upload" in yml

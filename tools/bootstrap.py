@@ -1,13 +1,13 @@
-"""Setup e verifica dell'ambiente multi-OS.
+"""Setup e verifica dell'ambiente multi-OS (runtime unificato Python 3.12).
 
-Windows: verifica/ripristina il runtime portatile (Python 3.9.13 con il motore).
-macOS/Linux: crea ``runtime/`` come virtualenv Python 3.10 (esatto) con i pin verificati.
+Windows: usa ``runtime/`` (Python 3.12) e installa/aggiorna i requirements.
+macOS/Linux: crea ``runtime/`` come virtualenv Python 3.12 con i pin verificati.
 
 Uso:
     python tools/bootstrap.py --check
     python tools/bootstrap.py --install
     python tools/bootstrap.py --install --profile cpu
-    python tools/bootstrap.py --restore "Progetto/RVC-PortableConMonitoraggio.zip"
+    python tools/bootstrap.py --restore "Progetto/archivio.zip"
     python tools/bootstrap.py --dev
 """
 
@@ -40,12 +40,14 @@ def spec(name):
         return importlib.util.find_spec(name)
     except Exception:
         return None
-out["rvc_python"] = spec("rvc_python") is not None
-out["fairseq"] = spec("fairseq") is not None
 out["fastapi"] = spec("fastapi") is not None
 out["requests"] = spec("requests") is not None
 out["soundfile"] = spec("soundfile") is not None
 out["av"] = spec("av") is not None
+out["transformers"] = spec("transformers") is not None
+out["qwen_tts"] = spec("qwen_tts") is not None
+out["chatterbox"] = spec("chatterbox") is not None
+out["rvc312"] = os.path.isfile(os.path.join(os.getcwd(), "app", "rvc312", "worker.py"))
 try:
     import torch
     out["torch"] = torch.__version__
@@ -55,18 +57,22 @@ except Exception as exc:
     out["torch"] = ""
     out["cuda"] = False
     out["torch_error"] = repr(exc)
-try:
-    spec = importlib.util.find_spec("rvc_python")
-    if spec and spec.submodule_search_locations:
-        base = os.path.join(list(spec.submodule_search_locations)[0], "base_model")
-        out["base_models"] = {
-            name: os.path.getsize(os.path.join(base, name))
-            for name in ("hubert_base.pt", "rmvpe.pt")
-            if os.path.isfile(os.path.join(base, name))
-        }
-except Exception:
-    out["base_models"] = {}
+out["engine_ok"] = bool(out.get("torch") and out.get("transformers") and out.get("rvc312"))
+base = os.path.join(os.getcwd(), "models", "rvc312-base")
+out["base_models"] = {}
+for rel in ("hubert_base/config.json", "hubert_base/pytorch_model.bin", "rmvpe/rmvpe.pt"):
+    path = os.path.join(base, rel.replace("/", os.sep))
+    if os.path.isfile(path):
+        out["base_models"][rel] = os.path.getsize(path)
 print(json.dumps(out))
+"""
+
+BASE_MODELS_SCRIPT = r"""
+import os, sys
+sys.path.insert(0, os.getcwd())
+os.environ.setdefault("RVC312_ASSETS_DIR", os.path.join(os.getcwd(), "models", "rvc312-base"))
+from app.rvc312.rvc312_assets import ensure_rvc_assets
+print("asset RVC 3.12 in %s" % ensure_rvc_assets(), flush=True)
 """
 
 
@@ -91,19 +97,19 @@ def _run(cmd: List[str], env=None, check: bool = True) -> int:
 
 
 def detect_system() -> dict:
-    info = {
+    return {
         "os": sys.platform,
         "platform": platform.platform(),
         "machine": platform.machine(),
         "python": sys.version.split()[0],
         "runtime_python": _runtime_python(),
     }
-    return info
 
 
 def verify(python: str) -> dict:
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env.setdefault("RVC312_ASSETS_DIR", os.path.join(ROOT, "models", "rvc312-base"))
     completed = subprocess.run(
         [python, "-B", "-c", PROBE], capture_output=True, text=True, env=env, cwd=ROOT
     )
@@ -129,7 +135,7 @@ def check(json_output: bool = False) -> int:
         return 2
     probe = verify(python)
     report["probe"] = probe
-    engine_ok = bool(probe.get("rvc_python") and probe.get("fairseq"))
+    engine_ok = bool(probe.get("engine_ok"))
     report["status"] = "ok" if engine_ok else "engine_incompleto"
     if json_output:
         print(json.dumps(report, indent=2))
@@ -145,14 +151,14 @@ def _human(report: dict) -> str:
     probe = report.get("probe") or {}
     if probe:
         lines.append("")
-        lines.append("%-16s %s" % ("motore:", "OK" if probe.get("rvc_python") and probe.get("fairseq") else "INCOMPLETO"))
+        lines.append("%-16s %s" % ("motore:", "OK" if probe.get("engine_ok") else "INCOMPLETO"))
         lines.append("%-16s %s" % ("python runtime:", probe.get("python", "?")))
         lines.append("%-16s %s" % ("torch:", probe.get("torch") or probe.get("torch_error", "?")))
         lines.append("%-16s %s" % ("cuda:", "si" if probe.get("cuda") else "no"))
         if probe.get("gpu"):
             lines.append("%-16s %s" % ("gpu:", probe["gpu"]))
         models = probe.get("base_models") or {}
-        lines.append("%-16s %s" % ("pesi base:", ", ".join("%s %.0f MB" % (k, v / 1024 / 1024) for k, v in models.items()) or "MANCANTI"))
+        lines.append("%-16s %s" % ("pesi base:", ", ".join("%s %.0f MB" % (k, v / 1024 / 1024) for k, v in models.items()) or "SI SCARICANO AL PRIMO USO"))
     for key in ("hint", "error"):
         if report.get(key):
             lines.append("")
@@ -162,11 +168,98 @@ def _human(report: dict) -> str:
     return text
 
 
+def _python_version(path: str) -> str:
+    try:
+        completed = subprocess.run(
+            [path, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except Exception:
+        return ""
+    return completed.stdout.strip() if completed.returncode == 0 else ""
+
+
+def _python_is_312(path: str) -> bool:
+    return _python_version(path) == "3.12"
+
+
+def _find_posix_python() -> Optional[str]:
+    """Cerca un Python 3.12 (il runtime unificato usa torch 2.7 e transformers 4.57)."""
+    for name in ("python3.12", "python3"):
+        found = shutil.which(name)
+        if found and _python_is_312(found):
+            return found
+    return None
+
+
+def _torch_index(args) -> str:
+    """Indice PyTorch per profilo: cu118 su Windows/Linux NVIDIA, PyPI su macOS."""
+    if sys.platform == "darwin":
+        return ""
+    profile = str(getattr(args, "profile", "auto") or "auto")
+    if profile == "cpu":
+        return "https://download.pytorch.org/whl/cpu"
+    if profile == "cuda118":
+        return "https://download.pytorch.org/whl/cu118"
+    if IS_WINDOWS:
+        return "https://download.pytorch.org/whl/cu118"
+    return ""
+
+
+def ensure_base_models(python: str) -> int:
+    """Scarica gli asset RVC 3.12 (HuBERT Transformers e RMVPE) in models/rvc312-base."""
+    env = dict(os.environ)
+    env.setdefault("RVC312_ASSETS_DIR", os.path.join(ROOT, "models", "rvc312-base"))
+    return _run([python, "-B", "-c", BASE_MODELS_SCRIPT], env=env, check=False)
+
+
+def _ensure_windows_root_pth(python: str) -> None:
+    """Nel Python portabile Windows (._pth isolato) rende visibile la radice del progetto."""
+    if not IS_WINDOWS:
+        return
+    site_packages = os.path.join(os.path.dirname(python), "Lib", "site-packages")
+    if not os.path.isdir(site_packages):
+        return
+    path = os.path.join(site_packages, "_rvc_portable_root.pth")
+    with open(path, "w", encoding="ascii") as handle:
+        handle.write("../../..\n")
+
+
+def install_runtime_packages(python: str, args) -> int:
+    base = os.path.join(ROOT, "requirements", "base.txt")
+    runtime = os.path.join(ROOT, "requirements", "runtime.txt")
+    extras = os.path.join(ROOT, "requirements", "extras.txt")
+    wheelhouse = ""
+    if args.offline:
+        wheelhouse = "--no-index --find-links=%s" % os.path.abspath(args.offline)
+    common = [python, "-m", "pip", "install"]
+    if wheelhouse:
+        common += wheelhouse.split()
+    _run([python, "-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools"])
+    _run(common + ["-r", base])
+    index = "" if args.offline else _torch_index(args)
+    if index:
+        _run(common + ["--index-url", index, "torch==2.7.1", "torchaudio==2.7.1", "torchvision==0.22.1"])
+    _run(common + ["-r", runtime])
+    _run(common + ["--no-deps", "-r", extras])
+    _ensure_windows_root_pth(python)
+    ensure_base_models(python)
+    probe = verify(python)
+    if not probe.get("engine_ok"):
+        print("Avvertenza: motore incompleto.")
+        print(json.dumps(probe, indent=2))
+        return 1
+    print("Runtime unificato pronto: %s" % python)
+    return 0
+
+
 def install_windows(args) -> int:
     python = _runtime_python()
     if python:
-        print("Runtime gia' presente: %s" % python)
-        return check()
+        if not _python_is_312(python):
+            print("Il runtime in runtime/ non e' Python 3.12: rilancia setup.bat per ricreare il runtime unificato.")
+            return 2
+        return install_runtime_packages(python, args)
     if args.restore:
         archive = args.restore
         return _run(
@@ -181,146 +274,28 @@ def install_windows(args) -> int:
         )
     print(
         "Nessun runtime trovato.\n"
-        "Su Windows il runtime portatile (Python 3.9.13 + motore RVC) si scarica con:\n"
+        "Su Windows il runtime unificato (Python 3.12 + motore RVC 3.12 + TTS) si prepara con:\n"
         "  setup.bat\n"
         "In alternativa, con un archivio locale:\n"
         "  set RVC_RUNTIME_ZIP=percorso\\runtime.zip  &&  setup.bat\n"
-        "oppure ripristina un archivio storico:\n"
-        "  python tools/bootstrap.py --restore <archivio-storico.zip>\n"
         "Su macOS/Linux:  python tools/bootstrap.py --install"
     )
     return 2
 
 
-BASE_MODELS_SCRIPT = r"""
-import os, sys, urllib.request
-
-import rvc_python
-
-BASE = os.path.join(os.path.dirname(os.path.abspath(rvc_python.__file__)), "base_model")
-os.makedirs(BASE, exist_ok=True)
-FILES = {
-    "hubert_base.pt": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base.pt",
-    "rmvpe.pt": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/rmvpe.pt",
-}
-for name, url in FILES.items():
-    target = os.path.join(BASE, name)
-    if os.path.isfile(target) and os.path.getsize(target) > 1024 * 1024:
-        print("pesi base: %s gia' presente" % name, flush=True)
-        continue
-    print("scarico pesi base: %s" % name, flush=True)
-    temp = target + ".part"
-    request = urllib.request.Request(url, headers={"User-Agent": "RVC-Portable"})
-    with urllib.request.urlopen(request, timeout=60) as response, open(temp, "wb") as handle:
-        total = int(response.headers.get("Content-Length") or 0)
-        done = 0
-        while True:
-            chunk = response.read(1024 * 1024)
-            if not chunk:
-                break
-            handle.write(chunk)
-            done += len(chunk)
-            if total:
-                print("  %s %d%%" % (name, int(done * 100 / total)), flush=True)
-    os.replace(temp, target)
-print("pesi base pronti in %s" % BASE, flush=True)
-"""
-
-
-def ensure_base_models(python: str) -> int:
-    """Scarica hubert_base.pt e rmvpe.pt se il pacchetto rvc_python non li include."""
-    return _run([python, "-B", "-c", BASE_MODELS_SCRIPT], check=False)
-
-
-def _python_is_310(path: str) -> bool:
-    try:
-        completed = subprocess.run(
-            [path, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
-            capture_output=True, text=True, timeout=20,
-        )
-    except Exception:
-        return False
-    return completed.returncode == 0 and completed.stdout.strip() == "3.10"
-
-
-def _find_posix_python() -> Optional[str]:
-    """Cerca un Python 3.10: i pin POSIX (numpy 1.23.5, numba 0.56) non hanno wheel oltre."""
-    for name in ("python3.10", "python3"):
-        found = shutil.which(name)
-        if found and _python_is_310(found):
-            return found
-    return None
-
-
-def _darwin_has_clang() -> bool:
-    if sys.platform != "darwin":
-        return True
-    if shutil.which("cc") is None:
-        return False
-    try:
-        completed = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True, timeout=20)
-    except Exception:
-        return False
-    return completed.returncode == 0
-
-
 def install_posix(args) -> int:
     python = _find_posix_python()
     if not python:
-        print("Serve Python 3.10 (non 3.11/3.12): i pin del motore (numpy 1.23.5, numba 0.56,")
-        print("fairseq 0.12.2) hanno wheel solo fino alla 3.10 e oltre si compila da sorgente.")
+        print("Serve Python 3.12 (non 3.10/3.11): il runtime unificato usa torch 2.7, transformers 4.57 e RVC 3.12.")
         if sys.platform == "darwin":
-            print("Installa Python 3.10 da https://www.python.org/downloads/ e rilancia ./setup.sh,")
-            print("oppure usa l'app gia' pronta RVC-Portable-macOS (vedi docs/INSTALL-MACOS.md).")
+            print("Installa Python 3.12 da https://www.python.org/downloads/ oppure usa l'app gia' pronta RVC-Portable-macOS.")
         else:
-            print("Installa python3.10 (es. sudo apt install python3.10 python3.10-venv) e riprova.")
-        return 2
-    if sys.platform == "darwin" and not _darwin_has_clang():
-        print("Mancano gli Xcode Command Line Tools: esegui  xcode-select --install  e rilancia ./setup.sh.")
-        print("Servono solo per compilare fairseq e pyworld; niente Homebrew, pkg-config o ffmpeg.")
+            print("Installa python3.12 (es. sudo apt install python3.12 python3.12-venv) e riprova.")
         return 2
     venv_python = os.path.join(RUNTIME_DIR, "bin", "python3")
     if not os.path.isfile(venv_python):
         _run([python, "-m", "venv", RUNTIME_DIR])
-    _run([venv_python, "-m", "pip", "install", "--upgrade", "pip<24.1", "wheel", "setuptools<70", "cython>=3"])
-    base = os.path.join(ROOT, "requirements", "base.txt")
-    engine = os.path.join(ROOT, "requirements", "engine-posix.txt")
-    wheelhouse = ""
-    if args.offline:
-        wheelhouse = "--no-index --find-links=%s" % os.path.abspath(args.offline)
-    common = [venv_python, "-m", "pip", "install"]
-    if wheelhouse:
-        common += wheelhouse.split()
-    _run(common + ["-r", base])
-    torch_index = {
-        "mps": ["--index-url", "https://download.pytorch.org/whl/cpu"],
-        "cpu": ["--index-url", "https://download.pytorch.org/whl/cpu"],
-        "cuda118": ["--index-url", "https://download.pytorch.org/whl/cu118"],
-    }.get(args.profile)
-    if args.profile == "cuda118":
-        _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
-    elif torch_index:
-        _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
-    # --no-build-isolation: fairseq e pyworld compilano con il numpy/Cython del venv
-    # (pip isolato scaricherebbe numpy 2, incompatibile con i pin). pyworld 0.3.5
-    # richiede Cython 3 per la sintassi `with (...)`; fairseq compila anche con Cython 3.
-    engine_code = _run(common + ["--no-build-isolation", "-r", engine], check=False)
-    if engine_code != 0:
-        print("Installazione del motore interrotta. Se fallisce la compilazione di fairseq/pyworld:")
-        if sys.platform == "darwin":
-            print("  xcode-select --install   # Xcode Command Line Tools (una volta sola)")
-        else:
-            print("  sudo apt install build-essential python3.10-dev")
-        print("In alternativa usa l'app gia' pronta RVC-Portable-macOS (docs/INSTALL-MACOS.md).")
-        return 1
-    ensure_base_models(venv_python)
-    probe = verify(venv_python)
-    if not (probe.get("rvc_python") and probe.get("fairseq")):
-        print("Avvertenza: motore incompleto.")
-        print(json.dumps(probe, indent=2))
-        return 1
-    print("Ambiente macOS/Linux pronto: %s" % venv_python)
-    return 0
+    return install_runtime_packages(venv_python, args)
 
 
 def install_dev(args) -> int:

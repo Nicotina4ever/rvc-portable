@@ -24,9 +24,10 @@ ogni voce dichiara versione, famiglia, licenza, file, URL, dimensione e SHA-256.
 I primi cinque pesano in tutto circa 19 GB; LFM e il runtime llama servono anche al QA.
 Dettagli, licenze e stato dei test: [MOTORI-TTS.md](MOTORI-TTS.md).
 
-I motori Chatterbox e Audio8 usano un runtime separato `runtime312/` (Python 3.12.10,
-torch 2.7.1+cu118) con overlay `runtime312/cbdeps` per Chatterbox. È escluso da Git come
-`runtime/`: senza di esso i motori restano visibili ma disattivati.
+Tutti i motori girano nel **runtime unificato** Python 3.12 (torch 2.7.1, transformers
+4.57.3) in `runtime/`, escluso da Git: su Windows lo prepara `setup.bat`, su macOS/Linux
+`tools/bootstrap.py` e su macOS il bundle pronto `RVC Portable.app`. Senza runtime i motori
+restano visibili ma disattivati.
 
 I file stanno in `models/training/<famiglia>/`, con un marcatore in
 `models/.components/`. Archivi e file parziali in `models/.downloads/`; temporanei dell'app in

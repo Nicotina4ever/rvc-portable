@@ -1,5 +1,12 @@
 # Architettura — RVC Portable 3.0
 
+> **Aggiornamento 3.5.0**: il runtime è ora **unificato su Python 3.12** (torch 2.7.1,
+> transformers 4.57.3) e il motore RVC predefinito è **RVC 3.12** in `app/rvc312/` (senza
+> fairseq); TTS e training usano lo stesso ambiente. I pin sono in `requirements/base.txt`,
+> `runtime.txt`, `extras.txt` (lock in `requirements/locks/`). Le sezioni su Python 3.9,
+> fairseq e `rvc-python` descrivono il motore storico, rimasto solo come fallback con
+> `RVC_ENGINE=legacy`.
+
 ## 1. Obiettivi
 
 1. **Un solo modo di avviare** l'app su Windows/macOS/Linux, senza console e senza installazioni.
@@ -78,7 +85,7 @@ Decisioni correlate:
   nella distribuzione, nessun CDN, funziona offline.
 - **Client Dropbox con `requests`**: niente SDK (pesante e con dipendenze proprie), PKCE
   implementato direttamente, errori mappati. Il token vive in `data/state/dropbox.json`.
-- **Niente ffmpeg**: rvc-python usa PyAV (`av`) per decodifica/encoding; la distribuzione non
+- **Niente ffmpeg**: il motore usa PyAV (`av`) per decodifica/encoding; la distribuzione non
   richiede binari esterni.
 - **Finestra app**: Edge/Chrome con `--app=URL` e profilo dedicato in `data/browser`; se il
   browser non è disponibile si apre una scheda normale e il server si spegne per inattività.
@@ -109,8 +116,8 @@ Decisioni correlate:
 
 ## 6. Motore RVC: vincoli e patch
 
-Il runtime Windows è **CPython 3.9.13 + torch 2.0.0+cu118 + rvc-python 0.1.5 + fairseq 0.12.2**
-(ricetta storicamente verificata del progetto). Il worker:
+Il runtime Windows storico era **CPython 3.9.13 + torch 2.0.0+cu118 + rvc-python 0.1.5 + fairseq 0.12.2**
+(ricetta storicamente verificata del progetto). Il worker legacy (solo con `RVC_ENGINE=legacy`):
 
 1. imposta `CUDA_VISIBLE_DEVICES` **prima** dell'import di torch (per rispettare la scelta utente:
    `Config.device_config()` altrimenti forza sempre CUDA se disponibile);
@@ -147,13 +154,13 @@ documentato come lavoro futuro, non come blocco della 3.0.
 
 | OS | Runtime | Engine | Stato |
 |---|---|---|---|
-| Windows 10/11 x64 | `runtime/` CPython 3.9.13 embeddable (scaricato da `setup.bat`) | torch 2.0.0+cu118 | verificato (conversione reale CUDA) |
-| macOS 12+ arm64/x64 | `runtime/` venv Python 3.10 creato da `tools/bootstrap.py` | torch 2.2.2 CPU/MPS | ricetta storica verificata; MPS sperimentale |
-| Linux x86_64 | `runtime/` venv Python 3.10 | torch 2.2.2 CUDA/CPU | bootstrap + CI (CPU) |
+| Windows 10/11 x64 | `runtime/` Python 3.12 portatile (preparato da `setup.bat`) oppure asset | torch 2.7.1+cu118 | verificato (RVC 3.12, TTS, training) |
+| macOS 12+ arm64 | `runtime/` venv Python 3.12 (`bootstrap.py`) o `RVC Portable.app` | torch 2.7.1 CPU/MPS | bundle arm64; MPS sperimentale |
+| Linux x86_64 | `runtime/` venv Python 3.12 | torch 2.7.1 CUDA/CPU | bootstrap + CI (CPU) |
 
 Il backend e la UI sono identici ovunque; cambia solo il provisioning del runtime. I pin sono
-divisi in `requirements/base.txt`, `requirements/engine-windows.txt`, `requirements/engine-posix.txt`
-con lock per piattaforma in `requirements/locks/`.
+divisi in `requirements/base.txt`, `requirements/runtime.txt`, `requirements/extras.txt`
+con lock per piattaforma in `requirements/locks/` (es. `windows-py312-runtime.txt`).
 
 ## 8. Osservabilità e modalità degradata
 

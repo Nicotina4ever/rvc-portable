@@ -889,22 +889,24 @@ class RvcEngine(Engine):
 
 
 def create_engine(paths, settings_manager=None) -> Engine:
-    """Factory usata dal launcher: RvcEngine se il runtime esiste, altrimenti Null."""
+    """Factory: RVC 3.12 (worker nel runtime unico) se presente, altrimenti il motore storico."""
     from .engine import NullEngine
 
     mode = os.environ.get("RVC_ENGINE", "").strip().lower()
-    if mode in ("312", "rvc312"):
-        python312 = os.environ.get("RVC_RUNTIME312", "").strip()
-        worker = os.path.join(paths.app_root, "app", "rvc312", "worker.py")
-        if python312 and os.path.isfile(python312) and os.path.isfile(worker):
+    worker312 = os.path.join(paths.app_root, "app", "rvc312", "worker.py")
+    python312 = os.environ.get("RVC_RUNTIME312", "").strip() or paths.runtime_python
+    if mode in ("", "auto", "312", "rvc312") and os.path.isfile(worker312):
+        if python312 and os.path.isfile(python312):
             return RvcEngine(
                 paths,
                 settings_manager=settings_manager,
                 python_executable=python312,
-                worker_command=[python312, "-X", "utf8", "-B", worker],
+                worker_command=[python312, "-X", "utf8", "-B", worker312],
                 runtime_kind="rvc312",
             )
-        return NullEngine("Runtime RVC 3.12 non trovato: imposta RVC_RUNTIME312 a un Python 3.12 valido.")
+        return NullEngine(
+            "Runtime del motore non trovato: usa tools/bootstrap.py o ripristina il runtime."
+        )
     python = paths.runtime_python
     if not (python and os.path.isfile(python)):
         return NullEngine(

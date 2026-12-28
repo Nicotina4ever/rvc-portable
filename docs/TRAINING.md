@@ -98,8 +98,8 @@ Se mancano e il download è abilitato, vengono scaricati da HuggingFace
 
 - Codice vendorizzato in `app/training/vendor/rvc/` (fork MIT di RVC1006Nvidia, con patch
   documentate in `NOTICE.md`).
-- HuBERT: fairseq `hubert_base.pt` del runtime (stesso usato dall'inferenza).
-- F0: `rmvpe.pt` del runtime.
+- HuBERT: `models/rvc312-base/hubert_base/` (Transformers, stesso usato dall'inferenza RVC 3.12).
+- F0: `models/rvc312-base/rmvpe/rmvpe.pt`.
 - Il training gira in processi separati: un crash non blocca l'app.
 - Mentre il training è attivo, la coda di conversione viene messa in pausa per evitare OOM.
 

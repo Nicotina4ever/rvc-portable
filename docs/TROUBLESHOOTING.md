@@ -11,8 +11,8 @@ Ogni check ha un `id`, un messaggio e un suggerimento (`fix`). I log sono in `da
 | "hash SHA-256 non corrispondente" | archivio corrotto o `install.conf` di un'altra versione | riscarica l'asset dalla Release; il maintainer aggiorna l'hash con `tools/build_runtime_asset.py --update-install-conf` |
 | "estrazione incompleta: manca runtime\python.exe" | spazio disco insufficiente o archivio parziale | libera ~9 GB, riscarica e riprova |
 | `run.bat` dice "Runtime non installato" | `setup.bat` non eseguito | esegui `setup.bat` una volta nella cartella del progetto |
-| `setup.sh` non trova Python 3.10 | interpreti mancanti | macOS: python.org/Homebrew; Linux: `sudo apt install python3.10 python3.10-venv` |
-| `fairseq` non compila (macOS/Linux) | toolchain assente | macOS: `xcode-select --install`; Linux: `build-essential python3.10-dev` |
+| `setup.sh` non trova Python 3.12 | interpreti mancanti | macOS: python.org/Homebrew; Linux: `sudo apt install python3.12 python3.12-venv` |
+| wheel mancante durante `setup.sh` | Python diverso da 3.12 o sistema non supportato | usa Python 3.12 esatto; su macOS il runtime unificato richiede arm64 (Apple Silicon) |
 | GitHub non accetta il push | file troppo grande versionato | `python tools/check_repo.py`: rimuovi il file e aggiungi la regola al `.gitignore` |
 | Release: upload asset fallito (2 GiB) | limite GitHub per singolo asset | lo zip del runtime viene diviso in parti `.001`, `.002`... da `build_runtime_asset.py` |
 
@@ -45,10 +45,10 @@ Dettagli completi: [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md).
 
 | Check | Sintomo | Causa | Rimedio |
 |---|---|---|---|
-| `engine` | "Motore non disponibile" | `rvc_python` assente | esegui `setup.bat` (Windows) o `./setup.sh` (macOS/Linux); con archivio locale `set "RVC_RUNTIME_ZIP=..."` |
-| `fairseq` | idem | `fairseq` assente/incompatibile | usa il runtime 3.9 incluso; su macOS/Linux ricompila con Xcode CLT/build-essential |
-| `torch` | `torch >= 2.6` | runtime aggiornato per errore | ripristina i pin (`torch==2.0.0+cu118` Windows, `2.2.2` POSIX): da 2.6 fairseq non carica i checkpoint |
-| `base_models` | pesi mancanti/troncati | download interrotto o cartella spostata | ripristina `runtime/.../rvc_python/base_model/{hubert_base.pt,rmvpe.pt}` |
+| `engine` | "Motore non disponibile" | runtime unificato assente o incompleto | esegui `setup.bat` (Windows) o `./setup.sh` (macOS/Linux); con archivio locale `set "RVC_RUNTIME_ZIP=..."` |
+| `python_version` | versione Python non 3.12 | interprete sbagliato | usa il runtime creato da `setup.bat`/`setup.sh` (Python 3.12) |
+| `torch` | `torch 2.7.1` | runtime aggiornato per errore | reinstalla con `tools/bootstrap.py --install` |
+| `base_models` | pesi mancanti/troncati | download interrotto o cartella spostata | ripristina `models/rvc312-base/{hubert_base,rmvpe}` (rilancia `setup.bat` o il bootstrap) |
 | `cuda` | `False` | driver assenti/vecchi | aggiorna i driver NVIDIA; l'app funziona su CPU |
 | — | "CUDA out of memory" | VRAM insufficiente | chiudi altri programmi GPU; un solo job alla volta; usa un modello più piccolo |
 
@@ -61,8 +61,8 @@ Dettagli completi: [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md).
 | Errore indice | mismatch modello/indice | seleziona l'indice corretto nella tab Modelli |
 | Conversione lentissima | device `cpu` | tab Avanzate → device `auto`/`cuda:0` |
 | MPS error (macOS) | op non supportate | device `cpu` |
-| DirectML non elencato | non supportato da rvc-python | usa CUDA o CPU |
-| Metodo `fcpe` assente | rvc-python 0.1.5 non lo accetta | usa `rmvpe`, `harvest`, `crepe`, `pm` |
+| DirectML non elencato | non supportato dal motore | usa CUDA o CPU |
+| Metodo F0 | RVC 3.12 supporta `rmvpe`, `pm` e `fcpe` | `harvest`/`crepe` (es. dal ponte Android) ricadono su `rmvpe` |
 
 ## Monitoraggio
 

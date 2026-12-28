@@ -47,22 +47,15 @@ export const ttsView = {
     }
 
     function runtimeReadyFor(variant) {
-      if (!runtime || !runtime.runtime) return false;
-      if (variant && variant.runtime === "sidecar312") {
-        const sidecar = runtime.runtime.sidecar312 || {};
-        return Boolean(sidecar.available);
-      }
-      return Boolean(runtime.runtime.available);
+      return Boolean(runtime && runtime.runtime && runtime.runtime.available);
     }
 
     function renderRuntime() {
       clear(runtimeHost);
       if (!runtime) return;
       const ok = runtime.runtime && runtime.runtime.available;
-      const sidecar = (runtime.runtime && runtime.runtime.sidecar312) || { available: false };
-      const needsSidecar = (runtime.variants || []).some((item) => item.runtime === "sidecar312");
       const missing = (runtime.variants || []).filter((item) => !item.model_installed);
-      runtimeHost.hidden = ok && (!needsSidecar || sidecar.available) && missing.length === 0;
+      runtimeHost.hidden = ok && missing.length === 0;
       if (runtimeHost.hidden) return;
       const rows = h("ul", { class: "component-list" });
       missing.forEach((item) => {
@@ -94,9 +87,6 @@ export const ttsView = {
           h("p", { class: "field-hint", text: t("tts.profileLine", { profile: hw.profile || "?", vram: hw.vram_gb || 0, ram: hw.ram_gb || 0, lfm: hw.lfm_model || "-" }) }),
           div("status-row", h("span", { class: "status-dot dot-" + (ok ? "ok" : "bad") }),
             h("span", { class: "status-value", text: ok ? t("tts.runtimeReady") : t("tts.runtimeMissing") })),
-          needsSidecar ? div("status-row", h("span", { class: "status-dot dot-" + (sidecar.available ? "ok" : "bad") }),
-            h("span", { class: "status-value", text: sidecar.available ? t("tts.runtimeSidecarReady") : t("tts.runtimeSidecar") + " · " + t("tts.runtimeMissing") })) : null,
-          needsSidecar && !sidecar.available ? h("p", { class: "field-hint", text: sidecar.error || t("tts.runtimeSidecarMissing") }) : null,
           h("p", { class: "field-hint", text: ok ? t("tts.modelsHint") : (runtime.runtime.error || t("tts.runtimeHint")) }),
           rows,
         ],

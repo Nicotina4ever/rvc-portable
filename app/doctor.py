@@ -73,23 +73,22 @@ def run_checks(
     py_version = _version_tuple(probe.python_version)
     if not py_version:
         py_status, py_detail = WARN, "versione non rilevata"
-    elif py_version < (3, 9):
-        py_status, py_detail = FAIL, "serve Python >= 3.9"
-    elif py_version >= (3, 12):
+    elif py_version[:2] == (3, 12):
+        py_status, py_detail = OK, "Python %s compatibile (runtime unificato)" % probe.python_version
+    elif py_version < (3, 12):
+        py_status, py_detail = FAIL, "serve Python 3.12 per il runtime unificato"
+    else:
         py_status, py_detail = (
             WARN,
-            "Python %s: il motore rvc-python e' verificato su 3.9/3.10"
-            % probe.python_version,
+            "Python %s: il runtime unificato e' verificato su 3.12" % probe.python_version,
         )
-    else:
-        py_status, py_detail = OK, "Python %s compatibile" % probe.python_version
     checks.append(
         Check(
             id="python_version",
             label="Versione Python",
             status=py_status,
             detail=py_detail,
-            fix="Usa il runtime portatile (Python 3.9.13) incluso nella distribuzione",
+            fix="Usa il runtime unificato (Python 3.12) creato da setup.bat / setup.sh",
         )
     )
 
@@ -105,16 +104,16 @@ def run_checks(
             )
         )
     else:
-        torch_lt_26 = devices._version_lt(probe.torch, (2, 6))  # noqa: SLF001
+        torch_ok = not devices._version_lt(probe.torch, (2, 6))  # noqa: SLF001
         checks.append(
             Check(
                 id="torch",
                 label="PyTorch",
-                status=OK if torch_lt_26 else FAIL,
+                status=OK if torch_ok else FAIL,
                 detail="torch %s%s"
-                % (probe.torch, "" if torch_lt_26 else " (>= 2.6: incompatible con fairseq)"),
-                fix="Mantieni torch < 2.6: il caricamento dei checkpoint fairseq richiede weights_only=False",
-                params={"version": probe.torch, "lt_26": torch_lt_26},
+                % (probe.torch, "" if torch_ok else " (serve torch >= 2.6 per RVC 3.12)"),
+                fix="Usa il runtime unificato (Python 3.12 + torch 2.7): tools/bootstrap.py --install",
+                params={"version": probe.torch, "gte_26": torch_ok},
             )
         )
 
@@ -154,19 +153,10 @@ def run_checks(
     checks.append(
         Check(
             id="engine",
-            label="Motore rvc-python",
+            label="Motore RVC 3.12",
             status=OK if probe.engine_ok else FAIL,
-            detail="rvc_python importabile" if probe.engine_ok else "rvc_python non installato",
-            fix="Ripristina il runtime portatile (include rvc-python 0.1.5)",
-        )
-    )
-    checks.append(
-        Check(
-            id="fairseq",
-            label="Fairseq",
-            status=OK if probe.fairseq_ok else FAIL,
-            detail="fairseq 0.12.2 importabile" if probe.fairseq_ok else "fairseq non installato",
-            fix="Ripristina il runtime portatile (include fairseq 0.12.2)",
+            detail="worker RVC 3.12 e transformers pronti" if probe.engine_ok else "motore RVC 3.12 non disponibile",
+            fix="Ripristina il runtime unificato (include app/rvc312 e transformers)",
         )
     )
 
@@ -186,10 +176,10 @@ def run_checks(
             Check(
                 id="base_models",
                 label="Pesi base (HuBERT/RMVPE)",
-                status=FAIL,
-                detail="mancanti o troncati: %s"
+                status=WARN,
+                detail="mancanti: %s (si scaricano al primo uso del motore)"
                 % (", ".join(probe.base_models_missing) or "cartella non trovata"),
-                fix="Ripristina il runtime portatile: i pesi base sono inclusi e non richiedono rete",
+                fix="Avvia una conversione o il worker RVC 3.12 con rete: gli asset finiscono in models/rvc312-base",
             )
         )
 

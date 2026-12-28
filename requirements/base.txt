@@ -1,20 +1,16 @@
-# Dipendenze del backend web/API (comuni a tutti i sistemi operativi).
-# Compatibili con Python 3.9 (runtime Windows) e 3.10 (runtime macOS/Linux).
-#
-# NOTA: il motore RVC non è qui: vedi engine-windows.txt / engine-posix.txt.
+# Dipendenze del backend web/API e dell'audio comune (runtime unificato Python 3.12).
+# Windows, macOS arm64 e Linux usano lo stesso ambiente.
 fastapi==0.88.0
 starlette==0.22.0
 uvicorn==0.20.0
-pydantic==1.10.2
+pydantic==1.10.24
 python-multipart==0.0.6
 watchdog==6.0.0
-requests==2.28.1
-certifi==2022.12.7
-charset-normalizer==2.1.1
-idna==3.4
-urllib3==1.26.13
-# soundfile 0.13 ha wheel con libsndfile incorporato; av 12 ha wheel per macOS
-# arm64/x86_64 e Linux (la 10.0.0 compilava da sorgente e chiedeva pkg-config + ffmpeg).
+requests==2.34.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1
 soundfile==0.13.1
-av==12.3.0
-numpy==1.23.5
+av==15.1.0
+numpy==1.26.4

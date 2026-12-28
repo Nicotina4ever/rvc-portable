@@ -38,3 +38,16 @@ Gradio/FastAPI/Gradio non servono per l'engine/CLI, solo per webui del repo.
 - Sorgenti clonati in `data/tmp/rvc-webui` (solo studio temporaneo, da rimuovere a fine lavoro).
 - Runtime D e asset D intatti (0 file recenti).
 - Python 3.12 temporaneo e wheel fairseq rimossi.
+
+## Stato finale (3.5.0 — 28/12/2026)
+
+- **RVC 3.12 è il motore predefinito**: `app/rvc312/worker.py` viene usato da `create_engine`;
+  il worker storico 3.9/fairseq resta solo con `RVC_ENGINE=legacy`.
+- **Runtime unificato**: `runtime/` è Python 3.12.10 con torch 2.7.1+cu118, transformers
+  4.57.3, RVC 3.12 e TTS (Qwen3/Chatterbox/Audio8). Il bundle macOS arm64 e
+  `setup.bat`/`setup.sh` costruiscono lo stesso ambiente; niente più runtime laterale.
+- **Training**: HuBERT via Transformers (`app/training/vendor/rvc/infer/hubert.py`), asset in
+  `models/rvc312-base`, `torch.load(weights_only=False)` per i checkpoint di resume.
+- **Verifiche**: 280 test unitari passati (7 saltati: e2e reale + 6 test del vecchio
+  `rvc_python`); conversione RVC 3.12 reale su CPU e GPU; training smoke (preprocess, F0,
+  HuBERT, 1 epoca, indice); TTS end-to-end su runtime unico; doctor `OK`.

@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title RVC Portable - Installazione
 rem ==========================================================================
 rem  RVC Portable - installazione Windows (nessun Python richiesto prima).
-rem  Scarica il runtime del motore una sola volta e verifica l'ambiente.
+rem  Prepara il runtime unificato Python 3.12 (PBS + requirements) e verifica.
 rem
 rem  Uso:
 rem    setup.bat               installa e verifica (pausa finale)
@@ -58,7 +58,7 @@ echo ERRORE: RVC_RUNTIME_ZIP non esiste: %RVC_RUNTIME_ZIP%
 goto fail
 
 :choose_source
-if "%RUNTIME_URL%"=="" goto no_config
+if "%RUNTIME_URL%"=="" goto build_runtime
 echo URL runtime: %RUNTIME_URL%
 if not "%RUNTIME_SIZE_MB%"=="0" if not "%RUNTIME_SIZE_MB%"=="" echo Dimensione attesa: ~%RUNTIME_SIZE_MB% MB
 echo.
@@ -180,16 +180,6 @@ if errorlevel 1 (
     goto fail
 )
 
-if not defined RVC_SKIP_TTS (
-    echo.
-    echo Installazione TTS Qwen nel runtime unico ^(torch 2.2.2 + qwen-tts^)...
-    "%PY%" -B "%ROOT%\tools\install_tts_runtime.py"
-    if errorlevel 1 (
-        echo.
-        echo TTS Qwen non installato. RVC funziona comunque; rilancia setup.bat con connessione attiva.
-    )
-)
-
 "%PY%" -B -m app --doctor
 if errorlevel 1 (
     echo.
@@ -206,10 +196,61 @@ if /i "%~1"=="--no-pause" exit /b 0
 pause
 exit /b 0
 
+:build_runtime
+echo.
+echo Nessun archivio runtime in install.conf: preparo Python 3.12 portatile + dipendenze.
+echo Tutto resta in "%ROOT%" ^(runtime, models, data, Modelli^).
+if not exist "%ROOT%\.tmp\setup" mkdir "%ROOT%\.tmp\setup" >nul 2>&1
+set "PY_URL=https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%%2B20261215-x86_64-pc-windows-msvc-install_only.tar.gz"
+if defined RVC_PYTHON_URL set "PY_URL=%RVC_PYTHON_URL%"
+set "PY_ARCHIVE=%ROOT%\.tmp\setup\python312.tar.gz"
+if exist "%PY_ARCHIVE%" del /f /q "%PY_ARCHIVE%" >nul 2>&1
+echo Download Python 3.12 portatile...
+where curl.exe >nul 2>nul
+if not errorlevel 1 (
+    curl.exe -L --fail --retry 3 --progress-bar -o "%PY_ARCHIVE%" "%PY_URL%"
+) else (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri '%PY_URL%' -OutFile '%PY_ARCHIVE%'"
+)
+if not exist "%PY_ARCHIVE%" (
+    echo ERRORE: download di Python 3.12 non riuscito. Controlla la connessione e riprova.
+    goto fail
+)
+set "PBS_DIR=%ROOT%\.tmp\setup\pbs"
+if exist "%PBS_DIR%" rmdir /s /q "%PBS_DIR%" >nul 2>&1
+mkdir "%PBS_DIR%" >nul 2>&1
+echo Estrazione Python 3.12...
+where tar.exe >nul 2>nul
+if errorlevel 1 (
+    echo ERRORE: tar.exe non trovato ^(serve Windows 10 1803 o superiore^).
+    goto fail
+)
+tar.exe -xzf "%PY_ARCHIVE%" -C "%PBS_DIR%"
+if not exist "%PBS_DIR%\python\python.exe" (
+    echo ERRORE: estrazione Python 3.12 incompleta.
+    goto fail
+)
+move "%PBS_DIR%\python" "%ROOT%\runtime" >nul
+if not exist "%PY%" (
+    echo ERRORE: runtime\python.exe mancante dopo l'estrazione.
+    goto fail
+)
+rmdir /s /q "%PBS_DIR%" >nul 2>&1
+del /f /q "%PY_ARCHIVE%" >nul 2>&1
+set "RVC_INSTALL_PROFILE=auto"
+if defined RVC_PROFILE set "RVC_INSTALL_PROFILE=%RVC_PROFILE%"
+echo Installazione dipendenze nel runtime unificato ^(torch CUDA 11.8, RVC 3.12, TTS^)...
+echo Puo' richiedere alcuni minuti e ~4 GB di download.
+"%PY%" -B "%ROOT%\tools\bootstrap.py" --install --profile %RVC_INSTALL_PROFILE%
+if errorlevel 1 (
+    echo.
+    echo ERRORE: installazione delle dipendenze non riuscita. Controlla la connessione e rilancia setup.bat.
+    goto fail
+)
+goto verify
+
 :no_config
-echo ERRORE: install.conf mancante o RUNTIME_WINDOWS_URL vuoto.
-echo Scarica l'archivio runtime dalla pagina Releases del progetto, oppure
-echo imposta RVC_RUNTIME_ZIP con il percorso locale dello zip e riprova.
+echo ERRORE: runtime non disponibile.
 goto fail
 
 :fail

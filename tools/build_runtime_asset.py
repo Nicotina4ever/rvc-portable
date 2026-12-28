@@ -1,7 +1,7 @@
 """Crea l'asset del runtime Windows da pubblicare su GitHub Releases.
 
-Il repository resta leggero (~3 MB): il runtime Python 3.9.13 con motore RVC
-(~5,7 GB estratti, ~2,5 GB compressi) viene distribuito come asset separato della
+Il repository resta leggero (~3 MB): il runtime unificato Python 3.12 con motore
+RVC 3.12 e TTS (~6 GB estratti, ~2,5 GB compressi) viene distribuito come asset separato della
 release e scaricato da ``setup.bat`` al primo avvio.
 
 GitHub limita ogni asset a 2 GiB: se lo zip supera il limite viene diviso in parti
@@ -12,7 +12,7 @@ Uso tipico (una volta, dopo aver creato il repository GitHub):
     runtime\\python.exe -B tools\\build_runtime_asset.py ^
         --repo TUO_UTENTE/rvc-portable --update-install-conf
 
-Poi carica in una release (tag ``runtime-v3.0.0``) tutti i file elencati
+Poi carica in una release (tag ``runtime-v3.2.0``) tutti i file elencati
 in ``dist/<nome>.manifest.json`` e committa ``install.conf``.
 """
 
@@ -31,8 +31,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNTIME = os.path.join(ROOT, "runtime")
 INSTALL_CONF = os.path.join(ROOT, "install.conf")
-DEFAULT_NAME = "RVC-Portable-runtime-windows-py39-cu118.zip"
-DEFAULT_TAG = "runtime-v3.0.0"
+DEFAULT_NAME = "RVC-Portable-runtime-windows-py312-cu118.zip"
+DEFAULT_TAG = "runtime-v3.2.0"
 DEFAULT_PART_MB = 1900  # margine sotto il limite GitHub di 2 GiB per asset
 EXCLUDE_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache"}
 EXCLUDE_FILES = {"zz_dev_site_packages.pth"}
@@ -54,7 +54,7 @@ def check_runtime() -> bool:
     if not os.path.isfile(python):
         print("runtime/ non trovato o incompleto: %s" % RUNTIME)
         return False
-    code = "import torch, rvc_python.infer, fastapi, soundfile; print('OK')"
+    code = "import torch, transformers, fastapi, soundfile; print('OK')"
     completed = subprocess.run(
         [python, "-B", "-c", code],
         capture_output=True,

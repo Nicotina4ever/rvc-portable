@@ -80,7 +80,7 @@ def _verify() -> bool:
     if not os.path.isfile(python):
         print("runtime non trovato: verifica saltata")
         return True
-    code = "import torch, rvc_python.infer, fastapi, soundfile; print('IMPORT OK')"
+    code = "import torch, transformers, fastapi, soundfile; print('IMPORT OK')"
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     completed = subprocess.run(
         [python, "-B", "-c", code], capture_output=True, text=True, cwd=ROOT, env=env

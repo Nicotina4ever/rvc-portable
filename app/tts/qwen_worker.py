@@ -29,11 +29,22 @@ def _send(payload: Dict[str, Any]) -> None:
     _PROTOCOL.flush()
 
 
+def _pick_device(torch) -> str:
+    """CUDA se disponibile e utilizzabile; override con RVC_TTS_DEVICE=cpu."""
+    forced = os.environ.get("RVC_TTS_DEVICE", "").strip().lower()
+    if forced == "cpu":
+        return "cpu"
+    if torch.cuda.is_available() and torch.cuda.device_count() > 0:
+        return "cuda"
+    return "cpu"
+
+
 class QwenWorker:
     def __init__(self) -> None:
         self.model = None
         self.variant = ""
         self.model_path = ""
+        self.device = "cpu"
         self._prompt_cache: Dict[str, Any] = {}
 
     def load(self, model_path: str, variant: str) -> Dict[str, Any]:
@@ -43,21 +54,23 @@ class QwenWorker:
         if not model_path or not os.path.isdir(model_path):
             raise RuntimeError("Cartella modello Qwen3-TTS non trovata: %s" % model_path)
         self.unload()
-        dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
+        device = _pick_device(torch)
+        dtype = torch.bfloat16 if device == "cuda" else torch.float32
         started = time.time()
         self.model = Qwen3TTSModel.from_pretrained(
             model_path,
-            device_map="cuda:0" if torch.cuda.is_available() else "cpu",
+            device_map="cuda:0" if device == "cuda" else "cpu",
             dtype=dtype,
             attn_implementation="sdpa",
         )
+        self.device = device
         self.variant = variant
         self.model_path = model_path
         return {
             "loaded": True,
             "variant": variant,
             "load_seconds": round(time.time() - started, 2),
-            "device": "cuda" if torch.cuda.is_available() else "cpu",
+            "device": device,
         }
 
     def unload(self) -> Dict[str, Any]:
@@ -68,7 +81,7 @@ class QwenWorker:
             try:
                 import torch
 
-                if torch.cuda.is_available():
+                if torch.cuda.is_available() and torch.cuda.device_count() > 0:
                     torch.cuda.empty_cache()
             except Exception:
                 pass
@@ -135,7 +148,7 @@ class QwenWorker:
             "seconds": round(time.time() - started, 2),
             "duration_s": round(len(wavs[0]) / float(sr), 2),
         }
-        if torch.cuda.is_available():
+        if self.device == "cuda":
             info["vram_peak_mb"] = round(torch.cuda.max_memory_allocated() / 1048576.0, 1)
         return info
 

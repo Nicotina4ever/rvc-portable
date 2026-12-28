@@ -7,10 +7,10 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 
 | Componente | Versione | Release |
 |---|---|---|
-| RVC Portable (PC) | **3.4.1** | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.4.1> |
-| Runtime Windows | 3.0.0 (invariato) | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/runtime-v3.0.0> |
+| RVC Portable (PC) | **3.5.0** | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.5.0> |
+| Runtime Windows | unificato Python 3.12 (preparato da `setup.bat`; asset opzionale tag `runtime-v3.2.0`) | — |
 | RVC-Droid (Android) | **4.0** | <https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.0> |
-| Motore | rvc-python 0.1.5 + fairseq 0.12.2 + torch 2.0.0+cu118 | — |
+| Motore | RVC 3.12 (Transformers) + torch 2.7.1+cu118 + transformers 4.57.3 | — |
 
 ## Cosa è pronto
 
@@ -167,5 +167,22 @@ Spazio tipico del progetto dopo la pulizia: ~8,5 GB totali, di cui `runtime/` 5,
   worker LFM TTS su CPU (7,68 s @ 24 kHz in 12,6 s); API end-to-end LFM, Chatterbox con
   clonazione (26,3 s) e Audio8 (11,3 s); test unitari e controlli copy/UI verdi.
   Dettaglio: [MOTORI-TTS.md](MOTORI-TTS.md).
-- **Da fare**: giudizio di ascolto dell'utente; pulizia finale. Il runtime laterale
-  `runtime312/` resta escluso da Git (come `runtime/`).
+- **Da fare**: giudizio di ascolto dell'utente; pulizia finale.
+
+## Runtime unificato Python 3.12 (28/12/2026)
+
+- **Un solo runtime**: `runtime/` è Python 3.12.10 con torch 2.7.1+cu118, transformers 4.57.3,
+  RVC 3.12 (senza fairseq), TTS Qwen3/Chatterbox/Audio8, training e QA. Rimossi
+  `runtime-py39-backup/`, l'overlay `runtime/cbdeps`, il runtime laterale `runtime312/` e
+  `tools/install_tts_runtime.py`. Creata `runtime/Lib/site-packages/_rvc_portable_root.pth`
+  per il Python portabile Windows (`-m app`).
+- **Motore RVC 3.12 predefinito** (`RVC_ENGINE=legacy` per il worker storico); doctor, probe
+  e training adattati (HuBERT via Transformers, `weights_only=False` sui resume, asset in
+  `models/rvc312-base`).
+- **Requirements riorganizzati**: `base.txt`, `runtime.txt`, `extras.txt`, `dev.txt`, lock
+  `requirements/locks/windows-py312-runtime.txt`; `setup.bat` costruisce il runtime nella
+  cartella (python-build-standalone) e il bundle macOS è arm64 con Python 3.12.
+- **Verifiche**: `pytest` 280 passati / 7 saltati; ruff pulito; doctor esito `OK`;
+  Qwen3-TTS CustomVoice (CPU e API GPU 2,08 s), Chatterbox con clonazione, Audio8, LFM via API;
+  RVC 3.12 su CPU (3,98 s in 10,3 s) e via `reaper_helper` su GPU; training smoke completo
+  (preprocess, F0, HuBERT, 1 epoca, indice).

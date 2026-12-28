@@ -18,13 +18,13 @@ def test_registry_declares_license_device_and_hardware():
     assert chatterbox["downloadable"] is True
     assert chatterbox["license_status"] == "verified"
     assert chatterbox["worker"] == "chatterbox_worker.py"
-    assert chatterbox["runtime"] == "sidecar312"
+    assert chatterbox["runtime"] == "unified"
 
 
 def test_all_capabilities_lists_optional_engines():
     items = {item["variant_id"]: item for item in all_capabilities()}
     assert items["audio8-realistic-air-0.6b"]["engine_id"] == "audio8"
-    assert items["audio8-realistic-air-0.6b"]["runtime"] == "sidecar312"
+    assert items["audio8-realistic-air-0.6b"]["runtime"] == "unified"
     assert items["audio8-realistic-air-0.6b"]["output_sr"] == 44100
     assert items["lfm3-audio-2b-tts"]["engine_id"] == "lfm3-audio"
     assert items["lfm3-audio-2b-tts"]["component_id"] == "lfm3-audio-2b-q8"

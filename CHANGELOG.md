@@ -12,6 +12,28 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
   non pubblica piu' Python 3.9 e il setup falliva.
 
+### Unificato (runtime)
+
+- **Un solo runtime Python 3.12** (torch 2.7.1, transformers 4.57.3) per Windows, macOS
+  arm64 e Linux: motore RVC 3.12 senza fairseq, TTS Qwen3/Chatterbox/Audio8/LFM, training
+  (HuBERT Transformers, asset in `models/rvc312-base`) e QA.
+- Il motore RVC predefinito e' RVC 3.12 (`app/rvc312`); il vecchio worker 3.9/fairseq resta
+  solo come fallback con `RVC_ENGINE=legacy`. Doctor e probe aggiornati (Motore RVC 3.12,
+  Python 3.12, torch >= 2.6, pesi base HuBERT/RMVPE in `models/rvc312-base`).
+- TTS: rimossi runtime laterale, overlay `cbdeps` e chiavi "runtime secondario"; tutte le
+  varianti usano lo stesso runtime (`runtime` = `unified`).
+- Requirements riorganizzati: `base.txt`, `runtime.txt`, `extras.txt`, `dev.txt`
+  (rimossi `engine-posix.txt` / `engine-windows.txt`); installazione via `pip` con wheel
+  (solo `sox` e `jaconv` sdist puri). `setuptools==80.10.2` per `pkg_resources` (perth).
+- Windows: `setup.bat` prepara il runtime nella cartella del progetto (Python 3.12
+  portatile da python-build-standalone + requirements) senza asset da scaricare; `install.conf`
+  puo' ancora puntare a un archivio pronto. Il bootstrap crea `_rvc_portable_root.pth`.
+- macOS: bundle `RVC Portable.app` con Python 3.12 arm64 (solo Apple Silicon), tutte wheel,
+  asset RVC 3.12 inclusi; workflow su `macos-15`. Rimossi Xcode CLT/Homebrew/pkg-config/ffmpeg
+  dalle dipendenze.
+- Training: HuBERT via Transformers (niente fairseq), `torch.load(weights_only=False)` per i
+  checkpoint di resume, asset RVC 3.12 scaricati dal catalogo RVC312.
+
 ### Corretto (macOS)
 
 - Installazione macOS senza Homebrew, pkg-config o ffmpeg: `av==12.3.0` (wheel macOS

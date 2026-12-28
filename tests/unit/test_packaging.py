@@ -22,7 +22,8 @@ def test_install_conf_has_required_keys():
         "RUNTIME_WINDOWS_PARTS",
     ):
         assert key in conf, "chiave mancante in install.conf: %s" % key
-    assert conf["RUNTIME_WINDOWS_URL"].startswith("https://github.com/")
+    url = conf["RUNTIME_WINDOWS_URL"]
+    assert url == "" or url.startswith("https://github.com/")
     assert int(conf["RUNTIME_WINDOWS_PARTS"]) >= 1
 
 

@@ -43,20 +43,8 @@ def _resolve_rmvpe_path() -> str:
     explicit = os.environ.get("RVC_RMVPE_PATH", "").strip()
     if explicit and os.path.isfile(explicit):
         return explicit
-    try:
-        import rvc_python
-
-        candidate = os.path.join(
-            os.path.dirname(os.path.abspath(rvc_python.__file__)),
-            "base_model",
-            "rmvpe.pt",
-        )
-        if os.path.isfile(candidate):
-            return candidate
-    except Exception:
-        pass
     raise FileNotFoundError(
-        "rmvpe.pt non trovato: imposta RVC_RMVPE_PATH o installa rvc_python"
+        "rmvpe.pt non trovato: imposta RVC_RMVPE_PATH (models/rvc312-base/rmvpe/rmvpe.pt)"
     )
 
 

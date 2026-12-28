@@ -1,3 +1,4 @@
 # Dipendenze per sviluppo e test (mai incluse nella distribuzione).
 pytest==7.4.4
 ruff==0.6.9
+httpx==0.23.3

@@ -33,7 +33,7 @@ class EngineCapabilities:
     profile_note: str = ""
     downloadable: bool = True
     worker: str = "qwen_worker.py"
-    runtime: str = "legacy"
+    runtime: str = "unified"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -153,7 +153,7 @@ class ChatterboxAdapter(TtsEngineAdapter):
             devices=["cuda", "cpu"], min_vram_gb=3.5, recommended_vram_gb=6.0,
             size_gb=3.21, profile="A",
             profile_note="Profilo A: GPU consigliata; in CPU possibile ma lento.",
-            worker="chatterbox_worker.py", runtime="sidecar312",
+            worker="chatterbox_worker.py",
         ),
     ]
 
@@ -182,7 +182,7 @@ class Audio8Adapter(TtsEngineAdapter):
             devices=["cuda", "cpu"], min_vram_gb=1.5, recommended_vram_gb=3.0,
             size_gb=2.57, profile="A",
             profile_note="Profilo A: GPU consigliata per la qualità; in CPU possibile ma lento.",
-            worker="audio8_worker.py", runtime="sidecar312",
+            worker="audio8_worker.py",
         ),
     ]
 
@@ -211,7 +211,7 @@ class Lfm3AudioAdapter(TtsEngineAdapter):
             devices=["cuda", "cpu"], min_vram_gb=0.0, recommended_vram_gb=0.0,
             size_gb=2.15, profile="B",
             profile_note="Profilo B: gira anche solo su CPU (-ngl 0); override con RVC_LFM_NGL.",
-            worker="lfm_tts_worker.py", runtime="legacy",
+            worker="lfm_tts_worker.py",
         ),
     ]
 

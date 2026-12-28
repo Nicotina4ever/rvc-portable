@@ -4,27 +4,39 @@
 
 | Voce | Minimo | Consigliato |
 |---|---|---|
-| Sistema | Windows 10 64 bit | Windows 11 |
+| Sistema | Windows 10 64 bit (1803+) | Windows 11 |
 | RAM | 8 GB | 16 GB |
-| Disco | 12 GB liberi (installazione) | 16 GB |
+| Disco | 14 GB liberi (download + runtime) | 18 GB |
 | GPU | — (CPU funziona) | NVIDIA con driver CUDA 11.8+ (≥ 520) |
 | Browser | Edge (preinstallato) | Edge o Chrome aggiornati |
 | Python | **non richiesto** | — |
 
-Il **runtime Python 3.9.13 con il motore RVC** (PyTorch, fairseq, rvc-python, pesi HuBERT/RMVPE)
-non è versionato nel repository: lo scarica `setup.bat` al primo avvio (~3,5 GB, una volta sola).
-Chi preferisce può usare un archivio già scaricato (vedi *Installazione offline*).
+## Cosa fa `setup.bat`
+
+`setup.bat` prepara nella cartella del progetto un **runtime unificato Python 3.12**
+con tutto incluso: motore RVC 3.12 (senza fairseq), TTS Qwen3/Chatterbox/Audio8/LFM,
+QA e training. Tutto resta nella cartella di download: niente Python di sistema, niente
+`AppData`, niente permessi di amministratore.
+
+1. scarica Python 3.12 portatile (python-build-standalone, ~40 MB) in `.tmp\setup\` e lo
+   estrae in `runtime\`;
+2. installa `requirements\base.txt` + `requirements\runtime.txt` + `requirements\extras.txt`
+   (torch 2.7.1 CUDA 11.8, transformers 4.57.3, RVC 3.12, TTS): circa 4 GB di download;
+3. scarica gli asset RVC 3.12 (HuBERT/RMVPE, ~370 MB) in `models\rvc312-base\`;
+4. scarica i pesi base del training (v2 48 kHz) in `models\training\`;
+5. verifica l'ambiente e lancia la diagnostica.
+
+Chi preferisce può usare un archivio runtime già pronto (vedi *Installazione offline*).
 
 ## Installazione in 3 passi
 
-Scegli una cartella **scrivibile** (es. `D:\App\RVC-Portable`); evita `C:\Program Files`,
-perché l'app scrive `data/` accanto a sé e non richiede permessi di amministratore.
+Scegli una cartella **scrivibile** (es. `D:\App\RVC-Portable`); evita `C:\Program Files`.
 
 1. **Scarica il progetto** in quella cartella:
    - con git: `git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"`
    - oppure scarica lo ZIP dalla pagina GitHub (Code → Download ZIP) e scompattalo lì.
-2. **Doppio click su `setup.bat`**: scarica il runtime, verifica l'hash SHA-256, lo estrae e
-   controlla l'ambiente. La prima volta richiede qualche minuto; le volte successive è istantaneo.
+2. **Doppio click su `setup.bat`**: prepara il runtime unificato e verifica l'ambiente. La
+   prima volta richiede qualche minuto (dipende dalla connessione).
 3. **Doppio click su `run.bat`**: parte l'app, senza finestra CMD.
 
 Da terminale:
@@ -50,15 +62,16 @@ I modelli vanno in `Modelli/` (puoi anche puntare a un'altra cartella dalla UI).
 
 ## Installazione offline o con archivio locale
 
-Se hai già l'archivio del runtime (es. `RVC-Portable-runtime-windows-py39-cu118.zip`):
+- Con un runtime già preparato (`RVC-Portable-runtime-windows-py312-cu118.zip`, creato con
+  `runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable`):
 
-```bat
-set "RVC_RUNTIME_ZIP=D:\Download\RVC-Portable-runtime-windows-py39-cu118.zip"
-setup.bat
-```
+  ```bat
+  set "RVC_RUNTIME_ZIP=D:\Download\RVC-Portable-runtime-windows-py312-cu118.zip"
+  setup.bat
+  ```
 
-`setup.bat` riconosce anche `RVC_RUNTIME_URL` e `RVC_RUNTIME_SHA256` come override di
-`install.conf` (utili per mirror aziendali o download bloccati dalla rete).
+- `setup.bat` riconosce anche `RVC_RUNTIME_URL`, `RVC_RUNTIME_SHA256`, `RVC_PYTHON_URL`
+  (archivio Python alternativo) e `RVC_PROFILE` (`cpu` per torch CPU, `auto` = CUDA 11.8).
 
 ## Verifica
 
@@ -66,18 +79,20 @@ setup.bat
 runtime\python.exe -m app --doctor
 ```
 
-Esito atteso: `OK` per *Interprete del motore*, *PyTorch* (< 2.6), *Motore rvc-python*,
-*Fairseq*, *Pesi base*, *Percorsi*, *Interfaccia web*; *CUDA* se hai una GPU NVIDIA.
+Esito atteso `OK`: *Interprete del motore* (Python 3.12), *PyTorch* (2.7), *Motore RVC 3.12*,
+*Pesi base*, *Percorsi*, *Interfaccia web*; *CUDA* se hai una GPU NVIDIA.
 
 ## Aggiornare
 
 ```bat
 cd /d "D:\App\RVC-Portable"
 git pull
+runtime\python.exe -B tools\bootstrap.py --install
 ```
 
-Se `setup.bat` segnala un runtime obsoleto, rilancialo: scarica la versione aggiornata
-mantenendo `data/` e `Modelli/`.
+Se `setup.bat` trova `runtime\` già presente esegue solo la verifica: per aggiornare le
+dipendenze usa il comando `bootstrap.py --install` qui sopra (reinstalla i requirements nel
+runtime esistente). `data/` e `Modelli/` non vengono toccati.
 
 ## Debug
 
@@ -91,20 +106,13 @@ mantenendo `data/` e `Modelli/`.
 
 Log: `data\logs\app.log`, `engine.log`, `stdout.log`, `fatal.log`.
 
-## Sviluppo (checkout senza runtime)
-
-Il repository non versiona `runtime/` né `Modelli/`. Sul tuo Windows di sviluppo:
+## Sviluppo
 
 ```bat
-:: 1) costruisci/scarica il runtime una volta
-runtime\python.exe -B tools\build_runtime_asset.py --skip-check --update-install-conf
-::    oppure ripristina un archivio storico:
-runtime\python.exe -B tools\bootstrap.py --restore "Progetto\RVC-PortableConMonitoraggio.zip"
-
-:: 2) strumenti di sviluppo
+:: strumenti di sviluppo nel runtime
 runtime\python.exe -B tools\bootstrap.py --dev
 
-:: 3) test
+:: test e lint
 runtime\python.exe -B tools\dev.py test
 runtime\python.exe -B tools\dev.py lint
 ```
@@ -121,11 +129,10 @@ I modelli in `Modelli/` sono tuoi: spostali prima di eliminare la cartella.
 
 Vedi [TROUBLESHOOTING.md](TROUBLESHOOTING.md). In sintesi:
 
-- **`setup.bat` si chiude subito** → esegui da Esplora file (doppio click) e leggi il messaggio;
-  controlla la connessione e che `install.conf` abbia URL e hash validi.
-- **"hash SHA-256 non corrispondente"** → archivio corrotto o `install.conf` di una versione
-  precedente: riscarica l'asset dalla Release o chiedi al maintainer l'hash aggiornato.
-- **Nessuna finestra si apre** → guarda `data\logs\stdout.log` e `fatal.log`; prova `run-console.bat`.
+- **`setup.bat` si chiude subito** → esegui da Esplora file e leggi il messaggio; controlla la
+  connessione (servono ~4 GB di download) e che Windows 10 sia almeno 1803 (`tar.exe`).
+- **Download interrotto** → rilancia `setup.bat`: riparte dal runtime mancante.
 - **"Motore non disponibile"** → runtime incompleto: `runtime\python.exe -B tools\bootstrap.py --check`.
+- **Nessuna finestra si apre** → guarda `data\logs\stdout.log` e `fatal.log`; prova `run-console.bat`.
 - **CUDA non rilevata** → aggiorna i driver NVIDIA; l'app funziona comunque su CPU.
 - **SmartScreen/antivirus** → l'app non è firmata: consenti l'esecuzione della cartella.

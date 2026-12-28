@@ -2,8 +2,8 @@
 
 Stesso protocollo di qwen_worker.py. Modello via ChatterboxMultilingualTTS
 .from_local sulla cartella del componente (ve.pt, t3_23lang.safetensors,
-s3gen.pt, mtl_tokenizer.json, conds.pt). Dipendenze: overlay permanente in
-runtime312/cbdeps (override con RVC_CHATTERBOX_DEPS). transformers>=4.5x
+cond.pt). Dipendenze installate nel runtime unico (chatterbox-tts + deps).
+transformers>=4.5x
 rifiuta output_attentions con sdpa: allineare a eager prima della costruzione
 di T3, come nel test di riferimento (data/tmp/chatterbox_it_test.py).
 """
@@ -22,8 +22,6 @@ try:
     sys.stdout = sys.stderr
 except Exception:
     pass
-
-APP_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 LANGUAGES = {
     "italian": "it", "italiano": "it",
@@ -71,9 +69,6 @@ class ChatterboxWorker:
 
         if not model_path or not os.path.isdir(model_path):
             raise RuntimeError("Cartella modello Chatterbox non trovata: %s" % model_path)
-        overlay = os.environ.get("RVC_CHATTERBOX_DEPS", "").strip() or os.path.join(APP_ROOT, "runtime312", "cbdeps")
-        if os.path.isdir(overlay):
-            sys.path.insert(0, overlay)
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
         # Patch eager prima della costruzione di T3 (vedi test di riferimento).

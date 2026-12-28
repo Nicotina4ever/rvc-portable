@@ -9,8 +9,9 @@ e archivia i risultati dove vuoi.
 Repository: <https://github.com/Nicotina4ever/rvc-portable> · Android: <https://github.com/Nicotina4ever/rvc-droid> · [Istruzioni pratiche](ISTRUZIONI.md)
 
 Si installa **da solo in una cartella a tua scelta**: il repository resta leggero (~3 MB),
-`setup.bat` scarica una volta il runtime del motore (~3,5 GB) e poi tutto funziona offline,
-senza console e senza installazioni di sistema.
+`setup.bat` prepara una volta il **runtime unificato Python 3.12** (~6 GB, RVC 3.12 + TTS +
+training) dentro la cartella e poi tutto funziona offline, senza console e senza installazioni
+di sistema.
 
 <p align="center">
   <img src="docs/img/dashboard.png" alt="Dashboard di RVC Portable" width="860">
@@ -24,9 +25,9 @@ senza console e senza installazioni di sistema.
 | | |
 |---|---|
 | **Versione** | 3.5.0 |
-| **Motore** | rvc-python 0.1.5 + fairseq 0.12.2 + PyTorch 2.0.0 (CUDA 11.8) |
-| **Runtime Windows** | CPython 3.9.13 portatile, scaricato al primo `setup.bat` (~3,5 GB) |
-| **Runtime macOS/Linux** | Python 3.10 + venv gestito da `tools/bootstrap.py` |
+| **Motore** | RVC 3.12 (Transformers, senza fairseq) + TTS Qwen3/Chatterbox/Audio8/LFM |
+| **Runtime Windows** | unico Python 3.12 portatile (torch 2.7.1 CUDA 11.8), preparato da `setup.bat` in `runtime/` |
+| **Runtime macOS/Linux** | unico Python 3.12 + venv gestito da `tools/bootstrap.py` |
 | **Repository** | solo sorgenti (~3 MB): runtime e modelli non sono versionati |
 | **UI** | SPA statica (HTML/CSS/JS, zero build) + FastAPI locale |
 | **Lingue** | Italiano / English (cambio istantaneo) |
@@ -114,7 +115,7 @@ Dopo il primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il fluss
 ```bat
 git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"
 cd /d "D:\App\RVC-Portable"
-setup.bat     :: scarica il runtime (~3,5 GB, una volta), verifica SHA-256 ed estrae
+setup.bat     :: prepara il runtime unificato Python 3.12 in questa cartella (~4 GB, una volta)
 run.bat       :: avvia l'app senza finestra CMD
 ```
 
@@ -122,12 +123,12 @@ Senza git: scarica lo ZIP del repository da GitHub e scompattalo nella cartella 
 Per l'installazione offline: `set "RVC_RUNTIME_ZIP=D:\Download\runtime.zip"` e poi `setup.bat`.
 Dettagli e troubleshooting: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
 
-### macOS 12+ (Apple Silicon / Intel)
+### macOS 12+ (Apple Silicon)
 
-**Pacchetto pronto**: scarica `RVC-Portable-macOS-arm64.zip` (Apple Silicon) o
-`RVC-Portable-macOS-x86_64.zip` (Intel) dalle Release o dagli artefatti della workflow
-**macOS Bundle**, scompattalo e apri `RVC Portable.app` (primo avvio: clic destro → Apri).
-Python, librerie e motore sono già dentro: niente Homebrew, Xcode, pkg-config o ffmpeg.
+**Pacchetto pronto**: scarica `RVC-Portable-macOS-arm64.zip` dalle Release o dagli artefatti
+della workflow **macOS Bundle**, scompattalo e apri `RVC Portable.app` (primo avvio: clic
+destro → Apri). Python 3.12, librerie e asset RVC 3.12 sono già dentro: niente Homebrew,
+Xcode, pkg-config o ffmpeg.
 Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 
 Dal sorgente:
@@ -136,13 +137,11 @@ Dal sorgente:
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/Applications/RVC-Portable
 cd ~/Applications/RVC-Portable
 chmod +x setup.sh run.sh run.command setup.command
-./setup.sh          # crea runtime/ (venv Python 3.10), installa motore e pesi base
+./setup.sh          # crea runtime/ (venv Python 3.12), runtime unificato
 ./run.command       # oppure doppio click nel Finder
 ```
 
-Prerequisiti: Python **3.10** esatto, Xcode Command Line Tools (per compilare fairseq e
-pyworld). Homebrew, pkg-config e ffmpeg non servono.
-MPS è **sperimentale**: in caso di problemi imposta device `cpu` nelle Avanzate.
+Prerequisiti: solo Python **3.12**; nessuna compilazione (tutte wheel).
 Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 
 ### Linux (x86_64)
@@ -155,7 +154,7 @@ chmod +x setup.sh run.sh
 ./run.sh
 ```
 
-Prerequisiti: Python 3.10 esatto, `build-essential`; per CUDA i driver NVIDIA.
+Prerequisiti: Python 3.12 esatto; per CUDA i driver NVIDIA.
 Guida: [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
 
 ### Aggiornare
@@ -218,8 +217,10 @@ e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
 
 ## 📦 Release e pubblicazione
 
-- Il runtime Windows completo (~3,5 GB) è un **asset della Release GitHub**, non un file del
-  repository: `setup.bat` lo scarica e ne verifica l'hash SHA-256.
+- Il runtime Windows (~6 GB estratti) viene creato da `setup.bat` nella cartella del progetto
+  (Python 3.12 portatile + requirements); in alternativa è disponibile come **asset della
+  Release GitHub** (`RVC-Portable-runtime-windows-py312-cu118.zip`), scaricato e verificato
+  via SHA-256.
 - Per creare l'asset: `runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --update-install-conf`
   (divide automaticamente in parti se supera il limite GitHub di 2 GiB per asset).
 - Guida completa per il maintainer: **[docs/PUBLISHING.md](docs/PUBLISHING.md)**.
@@ -318,7 +319,7 @@ python tools/dev.py check-repo           # igiene repository per GitHub
 python tools/dev.py i18n                 # coerenza cataloghi IT/EN
 ```
 
-La CI GitHub Actions esegue lint, test su Windows/macOS/Linux e Python 3.9/3.12, validazione
+La CI GitHub Actions esegue lint e test su Windows/macOS/Linux con Python 3.12, validazione
 i18n e controllo igiene del repository (`tools/check_repo.py`). Il runtime Windows non è
 ricostruito in CI: si pubblica come asset della release (vedi [docs/PUBLISHING.md](docs/PUBLISHING.md)).
 
@@ -326,11 +327,12 @@ Per contribuire: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Compatibilità motore (importante)
 
-- **PyTorch < 2.6 è obbligatorio**: da 2.6 `torch.load` usa `weights_only=True` e i checkpoint
-  fairseq (HuBERT) non si caricano più.
-- **DirectML non è supportato** da rvc-python: la UI non lo espone e `dml:0` viene rifiutato.
-- Il metodo F0 `fcpe` non è accettato da rvc-python 0.1.5: la UI espone solo `rmvpe`, `harvest`,
-  `crepe`, `pm`.
+- **RVC 3.12 richiede torch ≥ 2.6**: il runtime unificato usa torch 2.7.1 e transformers 4.57.3
+  (niente fairseq; HuBERT e RMVPE stanno in `models/rvc312-base`).
+- **DirectML non è supportato**: la UI non lo espone e `dml:0` viene rifiutato.
+- Il motore RVC 3.12 supporta i metodi F0 `rmvpe`, `pm` e `fcpe`; `harvest`/`crepe` (impostabili
+  anche dal ponte Android) ricadono su `rmvpe`. Il vecchio worker 3.9/fairseq resta solo con
+  `RVC_ENGINE=legacy`.
 
 ---
 
@@ -354,12 +356,12 @@ con `python tools/trim_runtime.py` (sposta, non cancella; `--restore` ripristina
 ## 🇬🇧 English quickstart
 
 Portable RVC voice conversion, multi-OS, with a local FastAPI backend and a zero-build web UI.
-The repo is source-only; the heavy engine runtime is a GitHub Release asset downloaded on first
-setup, so the project installs itself into any folder you choose.
+The repo is source-only; `setup.bat` builds one unified Python 3.12 runtime (RVC 3.12, TTS,
+training) inside the folder, so the project installs itself into any folder you choose.
 
 1. **Windows**: `git clone` (or download the ZIP) into a writable folder, run `setup.bat`
-   (downloads the runtime, verifies SHA-256), then `run.bat`.
-2. **macOS/Linux**: `chmod +x setup.sh run.sh && ./setup.sh && ./run.sh` (Python 3.10+ required).
+   (creates the runtime locally; a prebuilt runtime asset is optional), then `run.bat`.
+2. **macOS/Linux**: `chmod +x setup.sh run.sh && ./setup.sh && ./run.sh` (Python 3.12 required).
 3. **Phone ↔ PC (the main flow)**: Cloud tab → *Detect Dropbox* → *Apply preset*. The PC monitors
    `Dropbox/TestRVC/AudioIn`, converts every file and writes `AudioOut/<same name>.wav` for the
    Android mini-DAW app; no Dropbox token needed on the PC (desktop client only). Then pick your
@@ -375,10 +377,10 @@ OAuth PKCE with your own App Key ([docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md)). And
 ## 📄 Crediti
 
 - **Autore / progetto**: Nicola Lanci — [www.nicolalanci.com](https://www.nicolalanci.com)
-- **Motore**: [rvc-python](https://github.com/daswer123/rvc-python) (MIT), [RVC Project](https://github.com/RVC-Project),
-  [fairseq](https://github.com/facebookresearch/fairseq) (MIT), [PyTorch](https://pytorch.org) (BSD),
+- **Motore**: [RVC Project](https://github.com/RVC-Project) (MIT), [Transformers](https://github.com/huggingface/transformers) (Apache-2.0),
+  [PyTorch](https://pytorch.org) (BSD),
   [Faiss](https://github.com/facebookresearch/faiss) (MIT), [PyAV](https://github.com/PyAV-Org/PyAV) (BSD).
 - **UI**: HTML/CSS/JS scritti a mano, nessuna risorsa esterna, icone SVG originali.
 
 Licenza del progetto: **MIT** — vedi [LICENSE](LICENSE). I componenti di terze parti
-(rvc-python, RVC, fairseq, PyTorch, Faiss, PyAV) mantengono le proprie licenze.
+(RVC, fairseq per il solo fallback legacy, PyTorch, Faiss, PyAV) mantengono le proprie licenze.

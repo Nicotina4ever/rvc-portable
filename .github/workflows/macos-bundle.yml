@@ -21,36 +21,28 @@ permissions:
 
 jobs:
   bundle:
-    name: Bundle macOS ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+    name: Bundle macOS arm64
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Costruisci RVC Portable.app
         shell: bash
         run: |
           set -o pipefail
-          bash tools/build_macos_bundle.sh ${{ matrix.arch }} 2>&1 | tee build-macos.log
+          bash tools/build_macos_bundle.sh arm64 2>&1 | tee build-macos.log
       - name: Dettagli errore
         if: failure()
         shell: bash
         run: |
           if [ -f build-macos.log ]; then
             MSG=$(tail -n 30 build-macos.log | tr '\n' '|' | cut -c1-6000)
-            echo "::error title=macOS bundle (${{ matrix.arch }})::${MSG}"
+            echo "::error title=macOS bundle (arm64)::${MSG}"
           fi
       - name: Carica l'archivio
         uses: actions/upload-artifact@v4
         with:
-          name: RVC-Portable-macOS-${{ matrix.arch }}
-          path: dist/RVC-Portable-macOS-${{ matrix.arch }}.zip
+          name: RVC-Portable-macOS-arm64
+          path: dist/RVC-Portable-macOS-arm64.zip
           if-no-files-found: error
           retention-days: 30
       - name: Allega alla release
@@ -62,4 +54,4 @@ jobs:
           if [ "${{ github.event_name }}" = "release" ]; then
             TAG="${{ github.event.release.tag_name }}"
           fi
-          gh release upload "$TAG" "dist/RVC-Portable-macOS-${{ matrix.arch }}.zip" --clobber
+          gh release upload "$TAG" "dist/RVC-Portable-macOS-arm64.zip" --clobber

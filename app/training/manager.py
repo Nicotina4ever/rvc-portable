@@ -727,8 +727,14 @@ class TrainingService:
             hubert = assets_module.resolve_runtime_model("hubert_base.pt", self.paths)
             rmvpe = assets_module.resolve_runtime_model("rmvpe.pt", self.paths)
             if not hubert or not rmvpe:
+                assets_module.ensure_base_assets(
+                    self.paths, on_log=lambda message: self._append_log(log_path, message)
+                )
+                hubert = assets_module.resolve_runtime_model("hubert_base.pt", self.paths)
+                rmvpe = assets_module.resolve_runtime_model("rmvpe.pt", self.paths)
+            if not hubert or not rmvpe:
                 raise TrainingError(
-                    "hubert_base.pt o rmvpe.pt assenti nel runtime: reinstalla il runtime portatile",
+                    "HuBERT/rmvpe assenti: serve il download di models/rvc312-base (controlla la rete e riprova)",
                     "training_assets_missing",
                 )
             if not asset_info.get("complete"):

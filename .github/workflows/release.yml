@@ -27,8 +27,8 @@ jobs:
           path: dist/*
       - name: Nota runtime
         run: |
-          echo "Il runtime Windows completo (Python 3.9.13 + motore) NON viene"
-          echo "ricostruito in CI: e' un asset separato della release."
+          echo "Il runtime Windows unificato (Python 3.12 + RVC 3.12 + TTS) NON viene"
+          echo "ricostruito in CI: setup.bat lo crea in locale oppure e' un asset separato della release."
           echo "Su una macchina Windows di sviluppo:"
           echo "  runtime\\python.exe -B tools\\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --update-install-conf"
           echo "poi carica dist/*runtime*.zip (o le parti .001/.002) nella release."

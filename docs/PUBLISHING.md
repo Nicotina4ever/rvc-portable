@@ -6,6 +6,11 @@ istruzioni in [INSTALL.md](INSTALL.md).
 Obiettivo: repository leggero (sorgenti, UI, docs) e **runtime pesante come asset di una
 Release**, così chi clona non scarica 5,7 GB ma li ottiene con `setup.bat` al primo avvio.
 
+Dalla 3.5.0 il runtime è **unificato su Python 3.12** (RVC 3.12 senza fairseq + TTS + training).
+`setup.bat` può crearlo direttamente nella cartella del progetto (Python portatile
+python-build-standalone + `requirements/base|runtime|extras.txt`), quindi l'asset è
+**opzionale**: resta supportato per installazioni offline o installazioni più rapide.
+
 ## 0. Prima di pubblicare
 
 - **Licenza**: aggiungi un file `LICENSE` (es. MIT) se vuoi che il progetto sia riutilizzabile.
@@ -48,8 +53,8 @@ runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-port
 
 Il comando:
 
-1. verifica che il runtime importi torch/rvc-python;
-2. crea `dist\RVC-Portable-runtime-windows-py39-cu118.zip` (~3,5 GB);
+1. verifica che il runtime importi torch/transformers/fastapi/soundfile;
+2. crea `dist\RVC-Portable-runtime-windows-py312-cu118.zip` (~2,5 GB compressi);
 3. se supera 2 GiB lo divide in parti `.001`, `.002`, ... (limite GitHub per asset)
    e scrive `dist\*.zip.manifest.json` con l'elenco esatto dei file da caricare;
 4. aggiorna `install.conf` con URL, SHA-256, dimensione e numero di parti.
@@ -65,8 +70,8 @@ runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-port
 
 Su GitHub → *Releases* → *Draft a new release*:
 
-- **Tag**: `runtime-v3.0.0` (deve corrispondere a quello usato dal comando sopra);
-- **Titolo**: `Runtime Windows 3.0.0 (Python 3.9.13 + CUDA 11.8)`;
+- **Tag**: `runtime-v3.2.0` (deve corrispondere a quello usato dal comando sopra);
+- **Titolo**: `Runtime Windows 3.2.0 (Python 3.12 + CUDA 11.8)`;
 - allega **tutti** i file elencati in `dist\*.zip.manifest.json` (lo `.zip` oppure le parti
   `.001`, `.002`, ... con lo stesso nome base dell'URL in `install.conf`);
 - pubblica la release.
@@ -74,7 +79,7 @@ Su GitHub → *Releases* → *Draft a new release*:
 Verifica che l'URL in `install.conf` risponda (deve iniziare il download):
 
 ```text
-https://github.com/Nicotina4ever/rvc-portable/releases/download/runtime-v3.0.0/RVC-Portable-runtime-windows-py39-cu118.zip
+https://github.com/Nicotina4ever/rvc-portable/releases/download/runtime-v3.2.0/RVC-Portable-runtime-windows-py312-cu118.zip
 ```
 
 ## 4. Committare la configurazione installer
@@ -110,12 +115,18 @@ Su macOS/Linux: `./setup.sh` e `./run.sh`.
   Il runtime Windows non viene ricostruito in CI (servirebbe una macchina Windows con GPU e
   ~6 GB di dipendenze): va allegato manualmente come descritto sopra.
 - `.github/workflows/macos-bundle.yml`: costruisce il pacchetto pronto `RVC Portable.app`
-  per macOS (arm64 e x86_64) e produce `dist/RVC-Portable-macOS-<arch>.zip` come artefatto.
+  per macOS **arm64** (runner `macos-15`) con Python 3.12, requirements unificati e asset
+  RVC 3.12, e produce `RVC-Portable-macOS-arm64.zip` come artefatto.
   Quando si pubblica una release, lo zip viene allegato da solo; in alternativa:
   `gh workflow run macos-bundle.yml` e poi scarica l'artefatto dalla run.
 
-Aggiornando il runtime in futuro, cambia `--tag` (es. `runtime-v3.0.1`) e rilancia il comando:
+Aggiornando il runtime in futuro, cambia `--tag` (es. `runtime-v3.2.1`) e rilancia il comando:
 `install.conf` verrà aggiornato con il nuovo hash.
+
+Il lock del runtime unificato Windows è `requirements/locks/windows-py312-runtime.txt`
+(rigenerabile con `runtime\python.exe -m pip freeze`). Se `RUNTIME_WINDOWS_URL` in
+`install.conf` è vuoto, `setup.bat` costruisce il runtime nella cartella; se contiene l'URL
+di una release, scarica e verifica l'asset.
 
 ## 7. Note utili
 

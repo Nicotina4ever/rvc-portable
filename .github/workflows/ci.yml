@@ -15,12 +15,7 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            python: "3.9"
-          # 3.9 su Linux non e' piu' pubblicato per ubuntu 26.04 (latest):
-          # si blocca la versione di runner che ancora lo fornisce.
-          - os: ubuntu-24.04
-            python: "3.9"
-            install_tk: true
+            python: "3.12"
           - os: ubuntu-latest
             python: "3.12"
             install_tk: true
@@ -38,17 +33,10 @@ jobs:
         if: matrix.install_tk
         run: sudo apt-get update && sudo apt-get install -y python3-tk
 
-      - name: Dipendenze (Python 3.9, pin del runtime)
-        if: matrix.python == '3.9'
+      - name: Dipendenze (runtime unificato Python 3.12)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "fastapi==0.88.0" "starlette==0.22.0" "pydantic==1.10.2" "requests==2.28.1" "watchdog==6.0.0" "pytest==7.4.4" "ruff==0.6.9" "httpx==0.23.3" "numpy" "av" "soundfile"
-
-      - name: Dipendenze (Python 3.12)
-        if: matrix.python != '3.9'
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install "fastapi==0.88.0" "starlette==0.22.0" "pydantic>=1.10.13,<2" "requests" "watchdog" "pytest==7.4.4" "ruff==0.6.9" "httpx==0.23.3" "numpy" "av" "soundfile"
+          python -m pip install -r requirements/base.txt -r requirements/dev.txt
 
       - name: Lint
         run: python -m ruff check app tests tools

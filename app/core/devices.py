@@ -92,19 +92,21 @@ def _spec(name):
     except Exception:
         return None
 
-engine_spec = _spec("rvc_python")
-out["engine_ok"] = engine_spec is not None
+project_root = os.getcwd()
+worker = os.path.join(project_root, "app", "rvc312", "worker.py")
+out["engine_ok"] = bool(
+    os.path.isfile(worker) and _spec("torch") is not None and _spec("transformers") is not None
+)
 out["fairseq_ok"] = _spec("fairseq") is not None
 
-if engine_spec and getattr(engine_spec, "submodule_search_locations", None):
-    base = os.path.join(list(engine_spec.submodule_search_locations)[0], "base_model")
-    out["base_models_dir"] = base
-    for name in ("hubert_base.pt", "rmvpe.pt"):
-        path = os.path.join(base, name)
-        if os.path.isfile(path):
-            out["base_models"][name] = os.path.getsize(path)
-        else:
-            out["base_models_missing"].append(name)
+base = os.path.join(project_root, "models", "rvc312-base")
+out["base_models_dir"] = base if os.path.isdir(base) else ""
+for rel in ("hubert_base/config.json", "hubert_base/pytorch_model.bin", "rmvpe/rmvpe.pt"):
+    path = os.path.join(base, rel.replace("/", os.sep))
+    if os.path.isfile(path):
+        out["base_models"][rel] = os.path.getsize(path)
+    else:
+        out["base_models_missing"].append(rel)
 
 try:
     import torch
@@ -205,6 +207,10 @@ def probe_engine(paths: AppPaths, force: bool = False, timeout: float = 180.0) -
     probe.base_models_missing = [str(x) for x in (data.get("base_models_missing") or [])]
     probe.error = str(data.get("error") or "")
     for name, size in probe.base_models.items():
+        if name.endswith(".json"):
+            if size <= 0:
+                probe.base_models_missing.append(name)
+            continue
         if size < BASEMODEL_MIN_BYTES:
             probe.base_models_missing.append("%s (troncato: %d byte)" % (name, size))
     _store(python, probe)

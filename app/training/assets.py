@@ -1,6 +1,7 @@
 """Ricerca (e download) dei pesi necessari al training.
 
-- HuBERT e RMVPE arrivano dal runtime ``rvc_python`` gia' installato.
+- HuBERT (Transformers) e RMVPE arrivano dagli asset RVC312
+  (``models/rvc312-base``, scaricati da ``app/rvc312/rvc312_assets.py``).
 - I generatori/discriminatori pre-addestrati (``f0G48k.pth``, ``f0D48k.pth``,
   ...) vengono cercati in ordine: cartella configurata, cartella dell'app,
   installazioni RVC locali note; se mancano e il download e' abilitato si
@@ -10,7 +11,6 @@
 from __future__ import annotations
 
 import os
-from importlib import util as importlib_util
 from typing import Any, Callable, Dict, List, Optional
 
 USER_AGENT = "RVC-Portable/training"
@@ -27,39 +27,62 @@ def component_for(sample_rate: int, version: str) -> str:
 Progress = Callable[[str], None]
 
 
-def runtime_base_model_dir(paths=None) -> Optional[str]:
-    """Cartella ``base_model`` di rvc_python, senza importare torch."""
+def rvc312_assets_dir(paths=None) -> str:
+    """Cartella asset RVC312: ``RVC312_ASSETS_DIR`` oppure ``models/rvc312-base``."""
+    env = os.environ.get("RVC312_ASSETS_DIR", "").strip()
+    if env:
+        return env
     if paths is not None:
-        runtime = getattr(paths, "runtime_dir", "")
-        if runtime:
-            candidate = os.path.join(
-                runtime, "Lib", "site-packages", "rvc_python", "base_model"
-            )
-            if os.path.isdir(candidate):
-                return candidate
-            candidate = os.path.join(
-                runtime, "lib", "python3.9", "site-packages", "rvc_python", "base_model"
-            )
-            if os.path.isdir(candidate):
-                return candidate
-    try:
-        spec = importlib_util.find_spec("rvc_python")
-        origin = getattr(spec, "origin", "") if spec is not None else ""
-        if origin:
-            candidate = os.path.join(os.path.dirname(os.path.abspath(origin)), "base_model")
-            if os.path.isdir(candidate):
-                return candidate
-    except (ImportError, ValueError):
-        pass
-    return None
+        return os.path.join(paths.models_cache_dir, "rvc312-base")
+    return ""
+
+
+def hubert_model_dir(paths=None) -> Optional[str]:
+    """Cartella HuBERT Transformers (con ``config.json``) o None."""
+    base = rvc312_assets_dir(paths)
+    if not base:
+        return None
+    candidate = os.path.join(base, "hubert_base")
+    return candidate if os.path.isfile(os.path.join(candidate, "config.json")) else None
+
+
+def rmvpe_model_file(paths=None) -> Optional[str]:
+    base = rvc312_assets_dir(paths)
+    if not base:
+        return None
+    candidate = os.path.join(base, "rmvpe", "rmvpe.pt")
+    return candidate if os.path.isfile(candidate) else None
 
 
 def resolve_runtime_model(filename: str, paths=None) -> Optional[str]:
-    base = runtime_base_model_dir(paths)
-    if not base:
-        return None
-    candidate = os.path.join(base, filename)
-    return candidate if os.path.isfile(candidate) else None
+    """HuBERT (cartella Transformers) o RMVPE (file) dagli asset RVC312."""
+    name = str(filename or "").lower()
+    if "hubert" in name:
+        return hubert_model_dir(paths)
+    if "rmvpe" in name:
+        return rmvpe_model_file(paths)
+    return None
+
+
+def ensure_base_assets(paths, on_log: Optional[Progress] = None) -> Dict[str, Any]:
+    """Scarica HuBERT e RMVPE (asset RVC312) se mancanti, con verifica hash."""
+    info = {"hubert": hubert_model_dir(paths), "rmvpe": rmvpe_model_file(paths)}
+    if info["hubert"] and info["rmvpe"]:
+        return info
+    try:
+        from ..rvc312 import rvc312_assets
+
+        def progress(name: str, done: int, total: int) -> None:
+            if on_log and total and done == total:
+                on_log("Scaricato %s (%d MB)" % (name, int(total / 1048576)))
+
+        rvc312_assets.ensure_rvc_assets(root=rvc312_assets_dir(paths), progress=progress)
+    except Exception as exc:
+        if on_log:
+            on_log("Impossibile scaricare HuBERT/RMVPE per il training: %s" % exc)
+    info["hubert"] = hubert_model_dir(paths)
+    info["rmvpe"] = rmvpe_model_file(paths)
+    return info
 
 
 def pretrained_family(version: str, sample_rate: int) -> str:
@@ -158,14 +181,14 @@ def ensure_pretrained(
 
 
 def assets_status(paths, settings, sample_rate: int, f0: bool, version: str) -> Dict[str, Any]:
-    hubert = resolve_runtime_model("hubert_base.pt", paths)
-    rmvpe = resolve_runtime_model("rmvpe.pt", paths)
+    hubert = hubert_model_dir(paths)
+    rmvpe = rmvpe_model_file(paths)
     pretrained = find_pretrained(paths, settings, sample_rate, f0, version)
     issues: List[str] = []
     if not hubert:
-        issues.append("hubert_base.pt assente nel runtime")
+        issues.append("HuBERT Transformers assente in models/rvc312-base")
     if not rmvpe:
-        issues.append("rmvpe.pt assente nel runtime")
+        issues.append("rmvpe.pt assente in models/rvc312-base")
     if not pretrained["complete"]:
         issues.append(
             "Pesi pre-addestrati mancanti: %s" % ", ".join(pretrained["missing"])

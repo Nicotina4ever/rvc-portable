@@ -8,16 +8,15 @@ in `docs/ENGINE-STUDY.md` e gli esperimenti in `docs/SPIKE-TTS.md`.
 
 | Motore | Variante | Licenza | Runtime | Campione | Clonazione | Istruzioni/tag | Dati | Profilo |
 |---|---|---|---|---|---|---|---|---|
-| Qwen3-TTS 1.7B Base | `qwen3-tts-1.7b-base` | Apache-2.0 (verificata) | `runtime/` (Python 3.9, torch 2.2.2+cu121) | 24 kHz | sì (audio + trascrizione) | no | 4,54 GB | A (min 6 GB VRAM) |
+| Qwen3-TTS 1.7B Base | `qwen3-tts-1.7b-base` | Apache-2.0 (verificata) | `runtime/` (Python 3.12, torch 2.7.1) | 24 kHz | sì (audio + trascrizione) | no | 4,54 GB | A (min 6 GB VRAM) |
 | Qwen3-TTS 1.7B CustomVoice | `qwen3-tts-1.7b-customvoice` | Apache-2.0 (verificata) | `runtime/` | 24 kHz | no | istruzioni di stile; 9 voci | 4,52 GB | A |
 | Qwen3-TTS 1.7B VoiceDesign | `qwen3-tts-1.7b-voicedesign` | Apache-2.0 (verificata) | `runtime/` | 24 kHz | no | descrizione della voce | 4,52 GB | A |
-| Chatterbox Multilingual | `chatterbox-multilingual` | MIT (verificata) | `runtime312/` + overlay `runtime312/cbdeps` | 24 kHz | sì (audio) | tag inline (`[laugh]`, `[sigh]`); 23 lingue | 3,21 GB | A (min 3,5 GB, consigliati 6) |
-| Audio8 Realistic-Air 0.6B | `audio8-realistic-air-0.6b` | Apache-2.0 (verificata) | `runtime312/` | 44,1 kHz | opzionale (audio + trascrizione) | no; 23 lingue | 2,57 GB | A (min 1,5 GB, consigliati 3) |
+| Chatterbox Multilingual | `chatterbox-multilingual` | MIT (verificata) | `runtime/` unico (Python 3.12) | 24 kHz | sì (audio) | tag inline (`[laugh]`, `[sigh]`); 23 lingue | 3,21 GB | A (min 3,5 GB, consigliati 6) |
+| Audio8 Realistic-Air 0.6B | `audio8-realistic-air-0.6b` | Apache-2.0 (verificata) | `runtime/` unico (Python 3.12) | 44,1 kHz | opzionale (audio + trascrizione) | no; 23 lingue | 2,57 GB | A (min 1,5 GB, consigliati 3) |
 | LFM3-Audio 2B TTS | `lfm3-audio-2b-tts` | LFM Open License v1.0 (in revisione) | `runtime/` + `runtime/llama/llama-tts.exe` | 24 kHz | no | no; voci maschile/femminile; 18 lingue | 2,15 GB (riusa il componente QA) | B (CPU-first) |
 
-Dove non indicato, il runtime è quello principale della portable: Python 3.9.13,
-torch 2.2.2+cu121, transformers 4.57.3. Il runtime laterale `runtime312/` è Python 3.12.10,
-torch 2.7.1+cu118, transformers 4.57.3.
+Tutti i motori girano nello stesso **runtime unificato**: Python 3.12.10, torch 2.7.1+cu118,
+transformers 4.57.3 (`runtime/`, con `runtime/llama/` per LFM).
 
 ## Come funziona l'integrazione
 
@@ -37,7 +36,7 @@ torch 2.7.1+cu118, transformers 4.57.3.
 | Motore | File | Note |
 |---|---|---|
 | Qwen3-TTS | `app/tts/qwen_worker.py` | invariato |
-| Chatterbox | `app/tts/chatterbox_worker.py` | `ChatterboxMultilingualTTS.from_local`; patch `LLAMA_CONFIGS["Llama_520M"]["attn_implementation"] = "eager"` prima di T3 (transformers 4.57 rifiuta `output_attentions` con sdpa); overlay in `runtime312/cbdeps` (override `RVC_CHATTERBOX_DEPS`) |
+| Chatterbox | `app/tts/chatterbox_worker.py` | `ChatterboxMultilingualTTS.from_local`; patch `LLAMA_CONFIGS["Llama_520M"]["attn_implementation"] = "eager"` prima di T3 (transformers 4.57 rifiuta `output_attentions` con sdpa); dipendenze `chatterbox-tts` nel runtime unificato (`extras.txt`) |
 | Audio8 | `app/tts/audio8_worker.py` | `AutoProcessor`/`AutoModel` con `trust_remote_code`; `generate(...)` + `decode_audio(output.codes)`; clonazione con `reference_audio` + `reference_text` |
 | LFM3-Audio | `app/tts/lfm_tts_worker.py` | nessun torch: invoca `runtime/llama/llama-tts.exe -m <gguf> -mm <mmproj> -p <testo> --tts-lang <iso> --tts-voice male\|female -o <wav> -ngl <N>` |
 
@@ -78,9 +77,9 @@ Dopo l'installazione verificata, la cache HF duplicata di Chatterbox e Audio8
 è stata rimossa: i worker caricano direttamente da `models/chatterbox/multilingual` e
 `models/audio8/Realistic-Air-0.6B`. Circa 11,5 GB liberati.
 
-Il runtime laterale non è un download del catalogo: `runtime312/` è un ambiente separato
-accanto a `runtime/` (escluso da Git, come il resto dei runtime). Senza di esso le varianti
-Qwen restano utilizzabili e Chatterbox/Audio8 risultano disattivate.
+Il runtime unico (`runtime/`, Python 3.12) non è un download del catalogo: è escluso da Git
+come gli altri runtime e viene creato da `setup.bat` / `./setup.sh`, oppure è incluso in
+`RVC Portable.app` per macOS. Senza runtime nessun motore è utilizzabile.
 
 ## Verifiche eseguite
 
@@ -99,6 +98,10 @@ Qwen restano utilizzabili e Chatterbox/Audio8 risultano disattivate.
 | 28/12/2026 | API end-to-end LFM: chunk di 0,64 s in 2,7 s; cambio variante sincronizza `engine_id` e rolling context | progetto temporaneo eliminato |
 | 28/12/2026 | Installazione locale componenti + `adopt` | Chatterbox 3,21 GB, Audio8 2,57 GB: `installed=true` |
 | 28/12/2026 | Test unitari registro motori e nucleo TTS | passati |
+| 28/12/2026 | Runtime unificato 3.12: Qwen3-TTS su CPU (load 20 s, 3,92 s audio in 16,5 s) e via API su GPU (2,08 s) | riuscito |
+| 28/12/2026 | Runtime unificato: RVC 3.12 su CPU (3,98 s in 10,3 s) e conversione via `reaper_helper` | riuscito |
+| 28/12/2026 | Runtime unificato: training smoke (preprocess, F0, HuBERT Transformers, 1 epoca, indice) | riuscito |
+| 28/12/2026 | Runtime unificato: API end-to-end LFM, Chatterbox (clonazione), Audio8, Qwen CustomVoice | riuscito |
 
 ## Motori valutati e non integrati
 

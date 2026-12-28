@@ -1,8 +1,8 @@
 # Installazione — tutte le piattaforme
 
 RVC Portable si installa **da solo** in una cartella a tua scelta: il repository GitHub
-resta leggero (~3 MB di sorgenti), mentre al primo avvio `setup.bat` (Windows) scarica
-una volta il **runtime del motore** (~3,5 GB, con Python 3.9.13 + PyTorch + RVC già pronti).
+resta leggero (~3 MB di sorgenti), mentre al primo avvio `setup.bat` (Windows) prepara
+una volta il **runtime unificato Python 3.12** (~6 GB estratti: RVC 3.12 + TTS + training).
 Nessun installer amministrativo, nessuna cartella di sistema: tutto vive nella cartella che scegli.
 
 - **Windows** (verificato): [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md)
@@ -14,16 +14,17 @@ Nessun installer amministrativo, nessuna cartella di sistema: tutto vive nella c
 | | Windows | macOS | Linux |
 |---|---|---|---|
 | Sistema | Windows 10/11 64 bit | macOS 12+ | distro 64 bit aggiornata |
-| Python | **non richiesto** (runtime scaricato da `setup.bat`) | **3.10** (o `RVC Portable.app` senza Python) | **3.10** |
-| Strumenti | — | Xcode Command Line Tools | `build-essential`, `python3.10-dev` |
+| Python | **non richiesto** (`setup.bat` prepara Python 3.12 in `runtime/`) | **3.12** (o `RVC Portable.app` senza Python) | **3.12** |
+| Strumenti | — | — | `python3.12-venv` |
 | Disco | ~12 GB liberi durante l'installazione (~7 GB dopo) | ~7 GB | ~7 GB |
 | GPU | opzionale; NVIDIA CUDA 11.8+ consigliata | opzionale; MPS sperimentale | opzionale; NVIDIA CUDA 11.8+ |
 | Browser | Edge o Chrome | Safari/Chrome/Edge | Chrome/Chromium |
 
 La conversione funziona **anche su CPU** (più lenta); la GPU è consigliata.
 
-Su macOS c'è anche il **pacchetto pronto** `RVC Portable.app` (Python e librerie già
-incorporati, niente Homebrew/Xcode/pkg-config): vedi [INSTALL-MACOS.md](INSTALL-MACOS.md).
+Tutti usano lo stesso **runtime unificato Python 3.12** (RVC 3.12 senza fairseq + TTS +
+training). Su macOS c'è anche il **pacchetto pronto** `RVC Portable.app` (Python e librerie
+già incorporati, niente Homebrew/Xcode/pkg-config): vedi [INSTALL-MACOS.md](INSTALL-MACOS.md).
 
 ## Scegliere la cartella di installazione
 
@@ -41,8 +42,8 @@ vanno in `Modelli/`. Non serve alcun permesso di amministratore.
 
 1. **Scarica il progetto**: `git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"`
    oppure scarica lo ZIP dalla pagina GitHub e scompattalo nella cartella scelta.
-2. **Doppio click su `setup.bat`**: scarica il runtime, verifica l'hash SHA-256, lo estrae e
-   controlla l'ambiente (la prima volta richiede qualche minuto).
+2. **Doppio click su `setup.bat`**: crea il runtime unificato Python 3.12 in `runtime/`
+   (Python portatile + requirements) e controlla l'ambiente (la prima volta richiede qualche minuto).
 3. **Doppio click su `run.bat`**: si apre la finestra dell'app, senza console.
 4. Al primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il flusso telefono ↔ Dropbox ↔ PC (vedi [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md)).
 
@@ -57,7 +58,7 @@ run.bat
 Se hai già l'archivio del runtime (es. per uso offline):
 
 ```bat
-set "RVC_RUNTIME_ZIP=D:\Download\RVC-Portable-runtime-windows-py39-cu118.zip"
+set "RVC_RUNTIME_ZIP=D:\Download\RVC-Portable-runtime-windows-py312-cu118.zip"
 setup.bat
 ```
 
@@ -68,7 +69,7 @@ git clone https://github.com/Nicotina4ever/rvc-portable.git
 cd rvc-portable
 chmod +x setup.sh run.sh run.command
 
-./setup.sh                  # crea runtime/ (venv Python 3.10) e installa il motore
+./setup.sh                  # crea runtime/ (venv Python 3.12) e installa il runtime unificato
 ./run.command               # macOS: doppio click oppure da terminale
 ./run.sh                    # Linux
 ```

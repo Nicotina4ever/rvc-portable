@@ -4,10 +4,12 @@
 
 ```bash
 sudo apt update
-sudo apt install -y python3.10 python3.10-venv python3.10-dev build-essential git
+sudo apt install -y python3.12 python3.12-venv git
 ```
 
 Per CUDA: driver NVIDIA proprietari installati (CUDA 11.8 compatibile) e `nvidia-smi` funzionante.
+Nessun compilatore richiesto: tutte le dipendenze hanno wheel (`sox` e `jaconv` sono sdist
+Python puri).
 
 ## Installazione
 
@@ -17,20 +19,20 @@ Scegli una cartella scrivibile, ad esempio `~/opt/rvc-portable`:
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/opt/rvc-portable
 cd ~/opt/rvc-portable
 chmod +x setup.sh run.sh
-./setup.sh --profile cuda118    # oppure --profile cpu
+./setup.sh --profile cuda118    # oppure --profile cpu / auto
 ```
 
-Il bootstrap crea `runtime/` (venv Python 3.10), installa `pip<24.1` (per `omegaconf==2.0.6`),
-`requirements/base.txt` e `requirements/engine-posix.txt`, scarica i pesi base HuBERT/RMVPE
-(`hubert_base.pt`, `rmvpe.pt`) e verifica il motore. Solo `fairseq` e `pyworld` compilano
-(con il `build-essential`); `av` e `soundfile` arrivano come wheel: `pkg-config`, `ffmpeg` e
-`libsndfile1` non servono.
+Il bootstrap crea `runtime/` (venv Python 3.12) con il **runtime unificato**: installa
+`requirements/base.txt`, `runtime.txt` ed `extras.txt` (torch 2.7.1, transformers 4.57.3,
+RVC 3.12 senza fairseq, TTS Qwen3/Chatterbox/Audio8), scarica gli asset RVC 3.12
+(HuBERT/RMVPE) in `models/rvc312-base` e verifica il motore.
 
 Opzioni:
 
 ```bash
-./setup.sh --profile cpu           # nessuna GPU
-./setup.sh --profile cuda118       # NVIDIA
+./setup.sh --profile cpu           # nessuna GPU (torch CPU)
+./setup.sh --profile cuda118       # NVIDIA CUDA 11.8
+./setup.sh --profile auto          # PyPI (CUDA 12 per torch)
 ./setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```
 
@@ -70,12 +72,14 @@ Per l'uso locale:
 # poi: curl http://127.0.0.1:<porta>/api/health
 ```
 
+Esito atteso `OK`: Python 3.12, torch 2.7, Motore RVC 3.12, Pesi base, Percorsi, UI.
+
 ## Aggiornare
 
 ```bash
 cd ~/opt/rvc-portable
 git pull
-./setup.sh        # solo se i requisiti sono cambiati
+./setup.sh        # reinstalla/aggiorna le dipendenze nel runtime
 ```
 
 ## Disinstallare
@@ -85,9 +89,7 @@ Se hai usato la modalità non portatile: `~/.local/share/NLTools/RVC`.
 
 ## Problemi comuni
 
-- **`fairseq` non compila** → installa `build-essential` e `python3.10-dev`.
-- **Errori su numpy/numba o "no matching distribution"** → stai usando Python 3.11/3.12:
-  serve Python 3.10 esatto.
+- **Errori "no matching distribution" o wheel mancanti** → stai usando Python diverso da 3.12.
 - **CUDA non rilevata** → controlla `nvidia-smi` e i driver; usa `--profile cpu` nel frattempo.
 - **Manca un browser** → `./run.sh --browser none` e apri l'URL stampato.
 - **Wayland/PipeWire** → se la finestra app non parte, usa il browser predefinito
