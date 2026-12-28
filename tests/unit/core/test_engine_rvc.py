@@ -15,7 +15,7 @@ import wave
 
 import pytest
 
-from app.core import devices
+from app.core import devices, engine_rvc
 from app.core.engine import EngineError, InferParams, NullEngine, pcm_peak_amplitude
 from app.core.engine_rvc import (
     RvcEngine,
@@ -56,6 +56,17 @@ def fake_probe(monkeypatch):
     )
     monkeypatch.setattr(
         devices, "probe_engine", lambda *args, **kwargs: probe
+    )
+    monkeypatch.setattr(
+        engine_rvc,
+        "_inspect_runtime",
+        lambda *_: {
+            "python_exists": True,
+            "engine_ok": True,
+            "base_models_ok": True,
+            "base_models_dir": "",
+            "missing_base_models": [],
+        },
     )
     return probe
 

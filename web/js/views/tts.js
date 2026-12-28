@@ -760,9 +760,11 @@ export const ttsView = {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           audioBuffer = await audioCtx.decodeAudioData((await blob.arrayBuffer()).slice(0));
           audioEl.src = previewUrl;
+          timeLabel.textContent = fmtTime(0) + " / " + fmtTime(info.duration_s || audioBuffer.duration || 0);
           drawWave(waveCanvas, 0);
         } catch (_err) {
           segments = [];
+          timeLabel.textContent = fmtTime(0) + " / " + fmtTime(0);
           drawWave(waveCanvas, 0);
         }
       }

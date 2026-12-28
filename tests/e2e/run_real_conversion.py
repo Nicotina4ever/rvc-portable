@@ -35,7 +35,7 @@ if ROOT not in sys.path:
 
 from app.core.audio import probe_audio  # noqa: E402
 from app.core.engine import InferParams, pcm_peak_amplitude  # noqa: E402
-from app.core.engine_rvc import RvcEngine  # noqa: E402
+from app.core.engine_rvc import create_engine  # noqa: E402
 from app.paths import AppPaths  # noqa: E402
 from app.settings import SettingsManager  # noqa: E402
 
@@ -152,7 +152,7 @@ def main(argv=None) -> int:
         except OSError:
             pass
 
-    engine = RvcEngine(paths, manager)
+    engine = create_engine(paths, manager)
     logs = []
     stages = []
 

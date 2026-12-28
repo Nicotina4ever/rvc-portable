@@ -332,6 +332,23 @@ python tools/dev.py check-repo           # igiene repository per GitHub
 python tools/dev.py i18n                 # coerenza cataloghi IT/EN
 ```
 
+### Verifica completa TTS/RVC (28/12/2026)
+
+Sul runtime unificato Python 3.12, profilo A, sono stati superati:
+
+- test GUI completo: poesia italiana di 14 versi → 7 chunk; Qwen3-TTS Base con riferimento
+  `Modelli/Dataset_Spot_Locali/01 - 104 .mp3` trascritto da LFM; QA LFM su tutti i chunk;
+  2 varianti LFM su feedback mirato, doppia take e scelta del take; RVC 3.12
+  `Nicola_Spot_Locali.pth` + indice su tutti i 7 chunk; esportazione WAV 35,5 s, 48 kHz;
+- test API end-to-end in italiano di Qwen3-TTS CustomVoice, Chatterbox (tag `[laugh]`),
+  Audio8 Realistic-Air e LFM3 TTS;
+- suite completa: `RVC_E2E=1 python -m pytest tests -q` → **297 passed, 0 skipped**
+  (inclusi E2E reale RVC e i 6 test del worker in precedenza saltati).
+
+I modelli opzionali sono scaricabili e rimovibili dalla vista **Spazio e manutenzione**:
+dopo queste verifiche i pesi TTS possono essere rimossi dalla copia locale per liberare
+spazio e riscaricati al bisogno.
+
 La CI GitHub Actions esegue lint e test su Windows/macOS/Linux con Python 3.12, validazione
 i18n e controllo igiene del repository (`tools/check_repo.py`). Il runtime Windows non è
 ricostruito in CI: si pubblica come asset della release (vedi [docs/PUBLISHING.md](docs/PUBLISHING.md)).

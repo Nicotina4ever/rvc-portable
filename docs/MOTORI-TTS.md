@@ -108,6 +108,10 @@ come gli altri runtime e viene creato da `setup.bat` / `./setup.sh`, oppure è i
 | 28/12/2026 | Runtime unificato: training smoke (preprocess, F0, HuBERT Transformers, 1 epoca, indice) | riuscito |
 | 28/12/2026 | Runtime unificato: API end-to-end LFM, Chatterbox (clonazione), Audio8, Qwen CustomVoice | riuscito |
 
+| 28/12/2026 | GUI completa: poesia italiana di 14 versi (7 chunk) con Qwen3-TTS Base, riferimento MP3 trascritto da LFM; QA LFM su 7 chunk (WER 0% tranne chunk 4 al 7%); 2 varianti LFM con feedback sul chunk 4 (42 s); take t0003 scelto; RVC 3.12 `Nicola_Spot_Locali` + indice su 7 chunk (0 falliti); anteprima 7 segmenti e export WAV 35,5 s a 48 kHz | riuscito |
+| 28/12/2026 | API end-to-end motori italiani: Qwen CustomVoice 2,24 s in 19,1 s; Chatterbox con tag `[laugh]` 4,40 s in 22,0 s; Audio8 4,78 s in 21,0 s; LFM3 TTS 4,00 s in 10,1 s | riusciti; progetti temporanei eliminati |
+| 28/12/2026 | Suite completa `RVC_E2E=1 pytest tests`: E2E reale RVC (10,0 s) e 6 test unitari del worker precedentemente saltati | 297 passed, 0 skipped |
+
 ## Motori valutati e non integrati
 
 - **Higgs Audio v3**: ~5,3 GB di download, ~7 GB VRAM; prova italiano→inglese deludente.
@@ -119,15 +123,19 @@ come gli altri runtime e viene creato da `setup.bat` / `./setup.sh`, oppure è i
 - **Speech Studio / dub-studio**: usati solo come riferimento di studio (MIT); nessuna
   dipendenza runtime, nessun server MCP, nessun programma esterno obbligatorio.
 
-## Limiti noti e test da completare
+## Limiti noti e verifiche rimaste
 
-- I test GPU di Chatterbox e Audio8 sono stati eseguiti tramite API e worker (Chatterbox con
-  clonazione dal riferimento, Audio8 senza riferimento). Il rolling tail cross-chunk e la
-  resa in UI sono coperti dal codice ma non ancora ascoltati dall'utente.
-- La resa qualitativa in italiano dei tre motori nuovi va giudicata all'ascolto
-  (`data/tmp/chatterbox_it_test.wav`, `data/tmp/audio8_it_test.wav`, `data/tmp/lfm_it_test.wav`).
+- Tutti i motori sono stati eseguiti in italiano in data 28/12/2026 (GUI o API end-to-end).
+  La qualità percepita e il gradimento della voce restano da giudicare all'ascolto: i test
+  automatici verificano esecuzione, file, durata, QA/WER e assenza di errori, non il gusto.
+- I test E2E dipendono dai modelli: con i pesi opzionali rimossi per risparmiare spazio,
+  `RVC_E2E=1` richiede di riscaricarli o di riavere `Modelli/` e `models/` popolati.
 - LFM3-Audio non supporta la clonazione in questo modello: `--tts-speaker-file` non è
   garantito per LFM3-Audio-2B, quindi l'opzione resta disattivata. La licenza
   LFM Open License v1.0 è segnata come "review" finché non viene rivista dal titolare.
 - In assenza di GPU, Chatterbox richiede la mappatura `map_location` durante il caricamento
   dei pesi (gestita nel worker); Audio8 e Chatterbox restano lenti ma funzionanti in CPU.
+
+## Test in precedenza saltati
+
+- I 7 test saltati nella suite precedente erano: 1 E2E reale (spento senza `RVC_E2E=1`) e 6 test unitari del worker che richiedevano `rvc_python`, ormai assente dal runtime 3.12. L'E2E ora usa `create_engine` (motore RVC 3.12) e i 6 test usano un probe runtime iniettato con worker finto: con `RVC_E2E=1` la suite esegue tutti i test, 297 passed, 0 skipped.
