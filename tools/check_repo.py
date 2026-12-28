@@ -58,6 +58,7 @@ REQUIRED_FILES = [
 # Cartelle/paths che non devono MAI finire nel repository git.
 LOCAL_ONLY = [
     "runtime/",
+    "android/",
     "Modelli/",
     "Progetto/",
     "data/",
@@ -173,7 +174,7 @@ def secret_hits(paths) -> list:
 
 def _walk_fallback():
     skip = {
-        ".git", "runtime", "Modelli", "Progetto", "data", "da_eliminare", "dist",
+        ".git", "runtime", "android", "Modelli", "Progetto", "data", "da_eliminare", "dist",
         ".dev", ".venv", ".pytest_cache", ".ruff_cache", "__pycache__",
     }
     for base, dirs, names in os.walk(ROOT):

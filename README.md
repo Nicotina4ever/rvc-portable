@@ -213,11 +213,16 @@ rvc-portable/
 ├─ data/                            # (creata al primo avvio) config, log, cache, stato
 ├─ runtime/                         # Python portatile + requirements; contiene prepare_runtime.bat
 ├─ Modelli/                         # i tuoi modelli .pth/.index (mai modificati)
+├─ android/                         # (locale) repo separato RVC-Droid; su GitHub: rvc-droid
 └─ dist/                            # (locale) archivi/release, non versionata
 ```
 
-Nel repository git **non** finiscono `runtime/`, `Modelli/`, `data/`, `dist/`, `da_eliminare/`
-e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
+Nel repository git **non** finiscono `runtime/`, `android/`, `Modelli/`, `data/`, `dist/`,
+`da_eliminare/` e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
+
+Il lato Android è un repository Git separato (`rvc-droid`) ma in locale vive in `android/`
+accanto al progetto PC: si aggiorna e pubblica con `scripts\windows\PUBBLICA-TUTTO.bat`
+(APK e release su [rvc-droid](https://github.com/Nicotina4ever/rvc-droid)).
 
 ### Documentazione
 

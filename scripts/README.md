@@ -18,7 +18,7 @@ calcolano da soli la radice del progetto, quindi puoi lanciarli da qualsiasi pos
 | `runtime\prepare_runtime.bat` | Menu interattivo: automatico, CPU, CUDA 11.8 o CUDA 12.8. Creato da `setup.bat` dentro `runtime\`. |
 | `scripts\windows\run-console.bat` | Avvio con console e log a video, solo per debug. |
 | `scripts\windows\PUBBLICA.bat` | Strumento del maintainer: commit e push del progetto PC. |
-| `scripts\windows\PUBBLICA-TUTTO.bat` | Strumento del maintainer: pubblica PC e Android (cartella sorella o `RVC_DROID_DIR`). |
+| `scripts\windows\PUBBLICA-TUTTO.bat` | Strumento del maintainer: pubblica PC e Android (`android\` accanto a rvc-portable, oppure `RVC_DROID_DIR`). |
 
 Esempi:
 

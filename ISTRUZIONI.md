@@ -115,7 +115,7 @@ git log --oneline -3
 ### Nuovo APK Android
 
 ```bat
-cd /d "K:\AI\Android\rvc-portable-android"
+cd /d "K:\AI\rvc-portable\android"
 set JAVA_HOME=F:\Android\jdk-17.0.12
 gradlew.bat :app:testDebugUnitTest :app:assembleRelease :app:copyRelease
 ```
@@ -210,5 +210,5 @@ gradlew.bat :app:testDebugUnitTest
 ```
 
 Se qualcosa non torna, apri un prompt in `K:\AI\rvc-portable` (PC) o
-`K:\AI\Android\rvc-portable-android` (Android) ed esegui un comando alla volta; incolla l'errore
+`K:\AI\rvc-portable\android` (Android) ed esegui un comando alla volta; incolla l'errore
 in chat e lo sistemo.

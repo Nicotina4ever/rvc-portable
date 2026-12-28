@@ -2,10 +2,10 @@
 setlocal
 title RVC Portable - pubblica tutto
 set "DROID=%RVC_DROID_DIR%"
-if not defined DROID set "DROID=%~dp0..\..\..\Android\rvc-portable-android"
+if not defined DROID set "DROID=%~dp0..\..\android"
 if not exist "%DROID%\tools\publish.ps1" (
     echo ERRORE: repo Android non trovato in "%DROID%".
-    echo Imposta RVC_DROID_DIR con il percorso della cartella rvc-portable-android.
+    echo Imposta RVC_DROID_DIR con il percorso della cartella android accanto a rvc-portable.
     pause
     exit /b 1
 )

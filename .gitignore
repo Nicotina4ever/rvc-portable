@@ -11,6 +11,8 @@ runtime-py39/
 runtime312/
 .venv/
 .dev/
+# Repository Android locale (git separato: rvc-droid)
+android/
 data/
 bin/ffmpeg.exe
 bin/ffmpeg
