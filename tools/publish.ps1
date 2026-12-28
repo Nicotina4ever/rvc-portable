@@ -5,7 +5,7 @@ param(
 
 # Pubblica in un'unica operazione: add -> commit -> push.
 # Uso: tools\publish.ps1 [-Message "testo commit"] [-DryRun]
-# Dal repo: PUBBLICA.bat  oppure  PUBBLICA.bat -Message "testo"
+# Dal repo: scripts\windows\PUBBLICA.bat  oppure  scripts\windows\PUBBLICA.bat -Message "testo"
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -98,7 +98,7 @@ if ($pushTarget) {
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""
     Write-Host "Push non riuscito." -ForegroundColor Red
-    Write-Host "Se GitHub chiede di accedere, autorizza nel browser e rilancia PUBBLICA.bat." -ForegroundColor Yellow
+Write-Host "Se GitHub chiede di accedere, autorizza nel browser e rilancia scripts\windows\PUBBLICA.bat." -ForegroundColor Yellow
     Write-Host "Se il messaggio parla di permessi negati, controlla di essere collaboratore del repo." -ForegroundColor Yellow
     exit 1
 }

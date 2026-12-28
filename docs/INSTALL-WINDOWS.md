@@ -18,6 +18,9 @@ in `runtime\` un **runtime Python 3.12 minimo** e installa solo i requirements a
 Tutto resta nella cartella del progetto: niente Python di sistema, niente `AppData`, niente
 permessi di amministratore. Il runtime completo occuperà ~6 GB dopo l'installazione.
 
+Nella cartella principale restano solo `run.bat` e `setup.bat`. Gli script di debug e
+manutenzione sono in `scripts\windows\` (vedi [scripts/README.md](../scripts/README.md)).
+
 1. **analizza il sistema**: se trova NVIDIA (`nvidia-smi`) usa CUDA 11.8, oppure CUDA 12.8 su Blackwell/Hopper
    (RTX 50+, compute capability ≥ 9); altrimenti usa il profilo CPU (AMD/Intel/NPU non hanno un backend RVC dedicato e ricadono su CPU). Un driver
    CUDA 13 è compatibile con il runtime cu118;
@@ -129,7 +132,7 @@ se il runtime esiste. `data/` e `Modelli/` non vengono toccati.
 | Comando | Uso |
 |---|---|
 | `run.bat` | avvio normale senza console |
-| `run-console.bat` | avvio con log a video (debug) |
+| `scripts\windows\run-console.bat` | avvio con log a video (debug) |
 | `runtime\python.exe -m app --doctor --doctor-json` | diagnostica in JSON |
 | `runtime\python.exe -m app --headless --console` | solo server, stampa l'URL |
 | `tools\bootstrap.py --check` | verifica rapida dell'ambiente |
@@ -163,6 +166,6 @@ Vedi [TROUBLESHOOTING.md](TROUBLESHOOTING.md). In sintesi:
   connessione (servono ~4 GB di download) e che Windows 10 sia almeno 1803 (`tar.exe`).
 - **Download interrotto** → rilancia `setup.bat`: riparte dal runtime mancante.
 - **"Motore non disponibile"** → runtime incompleto: `runtime\python.exe -B tools\bootstrap.py --check`.
-- **Nessuna finestra si apre** → guarda `data\logs\stdout.log` e `fatal.log`; prova `run-console.bat`.
+- **Nessuna finestra si apre** → guarda `data\logs\stdout.log` e `fatal.log`; prova `scripts\windows\run-console.bat`.
 - **CUDA non rilevata** → aggiorna i driver NVIDIA; l'app funziona comunque su CPU.
 - **SmartScreen/antivirus** → l'app non è firmata: consenti l'esecuzione della cartella.

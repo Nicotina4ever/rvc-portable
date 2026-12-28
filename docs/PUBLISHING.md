@@ -108,7 +108,7 @@ run.bat
 
 Verifica: download Python (~40 MB) → installazione requirements → `--doctor` con esito `OK`
 → app aperta. Se provi un asset runtime opzionale, verifica anche hash SHA-256 ed estrazione.
-Su macOS/Linux: `./setup.sh` e `./run.sh`.
+Su macOS/Linux: `./scripts/linux/setup.sh` e `./scripts/linux/run.sh`.
 
 ## 6. CI e release automatiche
 

@@ -83,7 +83,7 @@ Dopo l'installazione verificata, la cache HF duplicata di Chatterbox e Audio8
 `models/audio8/Realistic-Air-0.6B`. Circa 11,5 GB liberati.
 
 Il runtime unico (`runtime/`, Python 3.12) non è un download del catalogo: è escluso da Git
-come gli altri runtime e viene creato da `setup.bat` / `./setup.sh`, oppure è incluso in
+come gli altri runtime e viene creato da `setup.bat` / `./scripts/linux/setup.sh`, oppure è incluso in
 `RVC Portable.app` per macOS. Senza runtime nessun motore è utilizzabile.
 
 ## Verifiche eseguite

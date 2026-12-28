@@ -88,7 +88,7 @@ def run_checks(
             label="Versione Python",
             status=py_status,
             detail=py_detail,
-            fix="Usa il runtime unificato (Python 3.12) creato da setup.bat / setup.sh",
+        fix="Usa il runtime unificato (Python 3.12) creato da setup.bat (Windows) o scripts/linux/setup.sh (Linux/macOS)",
         )
     )
 

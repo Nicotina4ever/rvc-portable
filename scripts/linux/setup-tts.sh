@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # RVC Portable - setup TTS SPERIMENTALE per Linux/macOS nel runtime unico.
-# Installa Qwen TTS nel runtime/venv già creato da setup.sh e prova a
+# Installa Qwen TTS nel runtime/venv già creato da scripts/linux/setup.sh e prova a
 # compilare llama.cpp in runtime/llama. Non testato su tutte le distribuzioni.
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
 
 PY=""
 for candidate in runtime/bin/python3 .venv/bin/python3; do
   if [ -x "$candidate" ]; then PY="$candidate"; break; fi
 done
 if [ -z "$PY" ]; then
-  echo "Runtime assente: esegui prima ./setup.sh (RVC)." >&2
+  echo "Runtime assente: esegui prima scripts/linux/setup.sh (RVC)." >&2
   exit 1
 fi
 

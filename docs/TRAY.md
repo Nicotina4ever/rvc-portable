@@ -25,7 +25,7 @@ Il pallino/menu mostra lo stato: monitor attivo/fermo e motore pronto/non pronto
 run.bat --no-tray
 ```
 
-Oppure in `run-console.bat` aggiungi `--no-tray`. Con `--headless` la tray non viene creata.
+Oppure in `scripts\windows\run-console.bat` aggiungi `--no-tray`. Con `--headless` la tray non viene creata.
 
 ## Note
 

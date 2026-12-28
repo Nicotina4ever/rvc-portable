@@ -1,7 +1,7 @@
 @echo off
 setlocal
 title RVC Portable - pubblica su GitHub
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\publish.ps1" %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\..\tools\publish.ps1" %*
 set "CODE=%ERRORLEVEL%"
 if not "%CODE%"=="0" (
     echo.

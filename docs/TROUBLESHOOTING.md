@@ -11,8 +11,8 @@ Ogni check ha un `id`, un messaggio e un suggerimento (`fix`). I log sono in `da
 | "hash SHA-256 non corrispondente" | archivio corrotto o `install.conf` di un'altra versione | riscarica l'asset dalla Release; il maintainer aggiorna l'hash con `tools/build_runtime_asset.py --update-install-conf` |
 | "estrazione incompleta: manca runtime\python.exe" | spazio disco insufficiente o archivio parziale | libera ~9 GB, riscarica e riprova |
 | `run.bat` dice "Runtime non installato" | `setup.bat` non eseguito | esegui `setup.bat` una volta nella cartella del progetto |
-| `setup.sh` non trova Python 3.12 | interpreti mancanti | macOS: python.org/Homebrew; Linux: `sudo apt install python3.12 python3.12-venv` |
-| wheel mancante durante `setup.sh` | Python diverso da 3.12 o sistema non supportato | usa Python 3.12 esatto; su macOS il runtime unificato richiede arm64 (Apple Silicon) |
+| `scripts/linux/setup.sh` non trova Python 3.12 | interpreti mancanti | macOS: python.org/Homebrew; Linux: `sudo apt install python3.12 python3.12-venv` |
+| wheel mancante durante `scripts/linux/setup.sh` | Python diverso da 3.12 o sistema non supportato | usa Python 3.12 esatto; su macOS il runtime unificato richiede arm64 (Apple Silicon) |
 | GitHub non accetta il push | file troppo grande versionato | `python tools/check_repo.py`: rimuovi il file e aggiungi la regola al `.gitignore` |
 | Release: upload asset fallito (2 GiB) | limite GitHub per singolo asset | lo zip del runtime viene diviso in parti `.001`, `.002`... da `build_runtime_asset.py` |
 
@@ -34,7 +34,7 @@ Dettagli completi: [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md).
 
 | Sintomo | Diagnosi | Rimedio |
 |---|---|---|
-| Nessuna finestra, nessun errore | log non visibile (pythonw) | `run-console.bat` / `./run.sh --console`; leggi `data/logs/stdout.log` e `fatal.log` |
+| Nessuna finestra, nessun errore | log non visibile (pythonw) | `scripts\windows\run-console.bat` / `./scripts/linux/run.sh --console`; leggi `data/logs/stdout.log` e `fatal.log` |
 | "Un'istanza è già attiva" (non si apre nulla) | processo zombie o istanza precedente | chiudi il processo `pythonw`/`python` residuo; cancella `data/state/instance.json` |
 | Porta occupata | conflitto rete | l'app sceglie una porta libera; se usi `--port`, scegline un'altra |
 | Antivirus blocca l'exe | non firmato | aggiungi la cartella alle esclusioni |
@@ -45,8 +45,8 @@ Dettagli completi: [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md).
 
 | Check | Sintomo | Causa | Rimedio |
 |---|---|---|---|
-| `engine` | "Motore non disponibile" | runtime unificato assente o incompleto | esegui `setup.bat` (Windows) o `./setup.sh` (macOS/Linux); con archivio locale `set "RVC_RUNTIME_ZIP=..."` |
-| `python_version` | versione Python non 3.12 | interprete sbagliato | usa il runtime creato da `setup.bat`/`setup.sh` (Python 3.12) |
+| `engine` | "Motore non disponibile" | runtime unificato assente o incompleto | esegui `setup.bat` (Windows) o `./scripts/linux/setup.sh` (macOS/Linux); con archivio locale `set "RVC_RUNTIME_ZIP=..."` |
+| `python_version` | versione Python non 3.12 | interprete sbagliato | usa il runtime creato da `setup.bat` (Windows) o `scripts/linux/setup.sh` (Linux/macOS) (Python 3.12) |
 | `torch` | `torch 2.7.1` | runtime aggiornato per errore | reinstalla con `tools/bootstrap.py --install` |
 | `base_models` | pesi mancanti/troncati | download interrotto o cartella spostata | ripristina `models/rvc312-base/{hubert_base,rmvpe}` (rilancia `setup.bat` o il bootstrap) |
 | Addestramento non parte | manca `matplotlib` o i pesi training | hai installato con `--no-training`: rilancia `tools/bootstrap.py --install` e scarica il componente `training-pretrained-v2-48k` |

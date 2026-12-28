@@ -5,7 +5,7 @@ le modifiche devono restare compatibili con il runtime Python 3.9 (Windows) e 3.
 
 ## Preparare l'ambiente di sviluppo
 
-Serve Windows con il runtime del motore (o macOS/Linux con `./setup.sh`):
+Serve Windows con il runtime del motore (o macOS/Linux con `./scripts/linux/setup.sh`):
 
 ```bat
 :: Windows (dalla cartella del progetto)
@@ -15,7 +15,7 @@ runtime\python.exe -B tools\bootstrap.py --check    :: verifica motore e pesi
 
 ```bash
 # macOS / Linux
-./setup.sh
+./scripts/linux/setup.sh
 ./runtime/bin/python3 -m pip install -r requirements/dev.txt
 ```
 

@@ -60,13 +60,13 @@ git config --global credential.helper manager
 Poi, per ogni modifica, il modo semplice è **un solo comando** (o doppio click sul file):
 
 ```bat
-PUBBLICA.bat
+scripts\windows\PUBBLICA.bat
 ```
 
 Con un messaggio tuo:
 
 ```bat
-PUBBLICA.bat -Message "Descrizione breve della modifica"
+scripts\windows\PUBBLICA.bat -Message "Descrizione breve della modifica"
 ```
 
 Lo script fa tutto in un'unica richiesta: controlla il branch `main`, imposta identità e Credential
@@ -77,13 +77,13 @@ autorizza GitHub una volta nel browser.
 Per pubblicare **entrambi** i repository (PC + Android):
 
 ```bat
-PUBBLICA-TUTTO.bat
+scripts\windows\PUBBLICA-TUTTO.bat
 ```
 
 Per vedere cosa farebbe senza pubblicare:
 
 ```bat
-PUBBLICA.bat -DryRun
+scripts\windows\PUBBLICA.bat -DryRun
 ```
 
 Se preferisci i comandi manuali, sotto il cofano lo script esegue:
@@ -186,7 +186,7 @@ Prossimi passi possibili (da fare solo se vuoi):
   Produce `.pth` + `.index` in `Modelli/`. Guida completa: [docs/TRAINING.md](docs/TRAINING.md).
 - **REAPER**: `Reaper/RVC_Portable.lua` converte gli item selezionati e li importa in una traccia
   figlia (`RVC_out/`), con auto-test su 10 s e formant. Guida: [Reaper/README.md](Reaper/README.md).
-- **Linux/macOS**: `./setup.sh` installa tutto (venv + motore + pesi base), `./setup.command` su
+- **Linux/macOS**: `./scripts/linux/setup.sh` installa tutto (venv + motore + pesi base), `./scripts/macos/setup.command` su
   macOS; archivi di release separati per linux-x86_64 e macOS. Test su VM: se qualcosa manca,
   incolla l'errore del bootstrap.
 - **Android 4.0**: rotazione libera, layout a due colonne in orizzontale, schermate

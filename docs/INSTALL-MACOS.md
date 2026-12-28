@@ -62,11 +62,11 @@ anche su macOS arm64.
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/Applications/RVC-Portable
 cd ~/Applications/RVC-Portable
-chmod +x setup.sh run.sh run.command setup.command
-./setup.sh
+chmod +x scripts/linux/*.sh scripts/macos/*.command
+./scripts/linux/setup.sh
 ```
 
-`setup.sh` chiama `tools/bootstrap.py --install`:
+`scripts/linux/setup.sh` chiama `tools/bootstrap.py --install`:
 
 1. controlla Python 3.12;
 2. crea `runtime/` come virtualenv Python 3.12;
@@ -78,22 +78,22 @@ chmod +x setup.sh run.sh run.command setup.command
 Opzioni:
 
 ```bash
-./setup.sh --profile cpu       # torch CPU
-./setup.sh --profile mps       # default su macOS (PyPI con Metal/MPS)
-./setup.sh --no-training       # niente matplotlib/pesi training (training non usabile)
-./setup.sh --offline wheelhouse/   # installazione offline da wheel locali
+./scripts/linux/setup.sh --profile cpu       # torch CPU
+./scripts/linux/setup.sh --profile mps       # default su macOS (PyPI con Metal/MPS)
+./scripts/linux/setup.sh --no-training       # niente matplotlib/pesi training (training non usabile)
+./scripts/linux/setup.sh --offline wheelhouse/   # installazione offline da wheel locali
 ```
 
 ## Avvio (dal sorgente)
 
 ```bash
-./run.command      # doppio click nel Finder oppure da terminale
-./run.sh           # equivalente da terminale
+./scripts/macos/run.command      # doppio click nel Finder oppure da terminale
+./scripts/linux/run.sh           # equivalente da terminale
 ```
 
 - Si apre una finestra app dedicata se Chrome/Chromium/Edge è installato, altrimenti il
   browser predefinito.
-- Modalità server: `./run.sh --headless --console` (stampa l'URL con il token).
+- Modalità server: `./scripts/linux/run.sh --headless --console` (stampa l'URL con il token).
 
 ## Configurazione iniziale
 
@@ -139,7 +139,7 @@ Crea `dist/RVC-Portable-macOS-arm64.zip` con Python 3.12 portabile, dipendenze, 
 ```bash
 cd ~/Applications/RVC-Portable
 git pull
-./setup.sh        # reinstalla/aggiorna le dipendenze nel runtime
+./scripts/linux/setup.sh        # reinstalla/aggiorna le dipendenze nel runtime
 ```
 
 Per il pacchetto pronto: scarica la versione nuova e ripeti i primi passi (i modelli in
@@ -153,7 +153,7 @@ Se hai usato la modalità non portatile: `~/Library/Application Support/NLTools/
 ## Problemi comuni
 
 - **Errori "no matching distribution" o wheel mancanti** → stai usando Python diverso da 3.12.
-- **La finestra non si apre** → guarda `data/logs/stdout.log`; prova `./run.sh --console`
+- **La finestra non si apre** → guarda `data/logs/stdout.log`; prova `./scripts/linux/run.sh --console`
   (o `run-console.command` nel pacchetto).
 - **Gatekeeper blocca l'app** → clic destro → **Apri**, oppure togli l'attributo con `xattr -dr`.
 - **Mac Intel** → il runtime unificato (torch 2.7.1) non supporta macOS x86_64.

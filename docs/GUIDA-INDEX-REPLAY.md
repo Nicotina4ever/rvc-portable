@@ -5,7 +5,7 @@ consigliato. Replay crea il modello `.pth` in una cartella `model`; in un'altra 
 (su Windows: `train`) crea le cartelle con i dettagli del modello, tra cui `experiment`
 (quella che ci interessa).
 
-Esegui dalla radice del progetto (dopo `setup.bat` / `./setup.sh`):
+Esegui dalla radice del progetto (dopo `setup.bat` / `./scripts/linux/setup.sh`):
 
 ```bat
 runtime\python.exe -m rvc_python index -mp path\to\model.pth -ld path\to\experiment -o path\to\output.index

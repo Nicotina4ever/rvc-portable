@@ -102,7 +102,7 @@ Guida completa: **[docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md)**.
   ponte Android, con suggerimenti di correzione.
 - **Sicurezza locale**: token di sessione, solo loopback, controllo Host/Origin, CSP senza inline,
   nessun CORS.
-- **Nessun errore silenzioso**: log su file, dialog nativo in caso di crash, variante `run-console.bat`.
+- **Nessun errore silenzioso**: log su file, dialog nativo in caso di crash, variante `scripts\windows\run-console.bat`.
 
 ---
 
@@ -119,10 +119,13 @@ Dopo il primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il fluss
 ```bat
 git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"
 cd /d "D:\App\RVC-Portable"
-runtime\prepare_runtime.bat :: menu automatico/CPU/CUDA 11.8/CUDA 12.8; scarica Python e installa i requirements
-setup.bat                   :: installa e verifica (stesse opzioni; usato anche da run.bat)
-run.bat                     :: avvia l'app; al primo avvio prepara il runtime da solo
+run.bat      :: avvio GUI; al primo avvio chiama setup.bat da solo
+setup.bat    :: prepara/verifica il runtime (opzioni sotto)
 ```
+
+In radice restano solo `run.bat` e `setup.bat` per Windows. Dopo il primo setup trovi
+anche `runtime\prepare_runtime.bat` con il menu interattivo; gli script Linux, macOS e
+quelli di debug/pubblicazione sono in [`scripts/`](scripts/README.md).
 
 Il profilo viene rilevato automaticamente: RTX 40 e precedenti → CUDA 11.8, RTX 50/Hopper →
 CUDA 12.8, AMD/Intel/NPU → CPU. Puoi forzare `--profile cpu`, `--profile cuda118` o
@@ -146,9 +149,9 @@ Dal sorgente:
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/Applications/RVC-Portable
 cd ~/Applications/RVC-Portable
-chmod +x setup.sh run.sh run.command setup.command
-./setup.sh          # crea runtime/ (venv Python 3.12), runtime unificato
-./run.command       # oppure doppio click nel Finder
+chmod +x scripts/linux/*.sh scripts/macos/*.command
+./scripts/linux/setup.sh          # crea runtime/ (venv Python 3.12), runtime unificato
+./scripts/macos/run.command       # oppure doppio click nel Finder
 ```
 
 Prerequisiti: solo Python **3.12**; nessuna compilazione (tutte wheel).
@@ -160,9 +163,9 @@ Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/opt/rvc-portable
 cd ~/opt/rvc-portable
-chmod +x setup.sh run.sh
-./setup.sh --profile cuda118    # oppure --profile cpu / auto; aggiungi --no-training
-./run.sh
+chmod +x scripts/linux/*.sh
+./scripts/linux/setup.sh --profile cuda118    # oppure --profile cpu / auto; aggiungi --no-training
+./scripts/linux/run.sh
 ```
 
 Prerequisiti: Python 3.12 esatto; per CUDA i driver NVIDIA.
@@ -183,7 +186,7 @@ git pull
 ```
 
 I dati in `data/` e i modelli in `Modelli/` non vengono toccati. Se cambiano i requisiti,
-rilancia `setup.bat` / `./setup.sh`.
+rilancia `setup.bat` / `./scripts/linux/setup.sh`.
 
 ---
 
@@ -191,8 +194,13 @@ rilancia `setup.bat` / `./setup.sh`.
 
 ```text
 rvc-portable/
-├─ run.bat / run.sh / run.command   # launcher (nessuna console su Windows)
-├─ setup.bat / setup.sh             # installer: prepara runtime minimo e verifiche
+├─ run.bat                          # launcher Windows (GUI, nessuna console)
+├─ setup.bat                        # installer/verifica Windows (chiamato anche da run.bat)
+├─ scripts/
+│  ├─ README.md                     # guida a tutti gli script
+│  ├─ linux/                        # setup.sh, run.sh, setup-tts.sh (Linux / terminale macOS)
+│  ├─ macos/                        # setup.command, run.command (doppio click Finder)
+│  └─ windows/                      # run-console.bat, PUBBLICA*.bat (debug/manutenzione)
 ├─ install.conf                     # runtime preconfezionato opzionale (vuoto = bootstrap locale)
 ├─ launch.py                        # entry point Python
 ├─ app/                             # backend: API, motore, ponte Android, configurazione
@@ -216,6 +224,7 @@ e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
 | Guida | Contenuto |
 |---|---|
 | [docs/INSTALL.md](docs/INSTALL.md) | installazione per Windows/macOS/Linux, cartella a scelta, aggiornamenti |
+| [scripts/README.md](scripts/README.md) | tutti gli script divisi per sistema e quando usarli |
 | [docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md) | flusso telefono ↔ Dropbox ↔ PC, `modelli.txt`, config, problemi |
 | [docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md) | sincronizzazione config via cartella locale o Dropbox API |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | backend, motore, coda job, sicurezza |
@@ -249,7 +258,7 @@ e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
 
 ```mermaid
 flowchart LR
-    L["run.bat / run.sh"] --> P["launch.py<br/>single instance + log + crash dialog"]
+    L["run.bat (Windows)<br/>scripts/linux/run.sh"] --> P["launch.py<br/>single instance + log + crash dialog"]
     P --> S["FastAPI 127.0.0.1<br/>token, Host/Origin, CSP"]
     P --> W["Finestra app Edge/Chrome"]
     S --> Q["JobQueue (1 worker GPU)"]
@@ -400,7 +409,7 @@ training) inside the folder, so the project installs itself into any folder you 
 
 1. **Windows**: `git clone` (or download the ZIP) into a writable folder, run `setup.bat`
    (creates the runtime locally; a prebuilt runtime asset is optional), then `run.bat`.
-2. **macOS/Linux**: `chmod +x setup.sh run.sh && ./setup.sh && ./run.sh` (Python 3.12 required).
+2. **macOS/Linux**: `chmod +x scripts/linux/*.sh scripts/macos/*.command && ./scripts/linux/setup.sh && ./scripts/linux/run.sh` (Python 3.12 required).
 3. **Phone ↔ PC (the main flow)**: Cloud tab → *Detect Dropbox* → *Apply preset*. The PC monitors
    `Dropbox/TestRVC/AudioIn`, converts every file and writes `AudioOut/<same name>.wav` for the
    Android mini-DAW app; no Dropbox token needed on the PC (desktop client only). Then pick your

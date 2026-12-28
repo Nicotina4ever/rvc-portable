@@ -45,7 +45,7 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
   tutti i job chiusi, con conferma: libera dataset copiato, feature, checkpoint intermedi e
   output temporanei; il modello finale in Modelli/ resta.
 - **Monitor silenzioso**: niente avvio automatico, log di ciclo a DEBUG, stop su inattività.
-- **Distribuzione Linux/macOS**: archivi dedicati, `setup.sh`/`setup.command`, download pesi base.
+- **Distribuzione Linux/macOS**: archivi dedicati, `scripts/linux/setup.sh` / `scripts/macos/setup.command`, download pesi base.
 
 ### Android
 

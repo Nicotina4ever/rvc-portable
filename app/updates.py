@@ -20,9 +20,8 @@ import zipfile
 from typing import Any, Dict, List, Optional
 
 ALLOWED_TOP = {
-    "app", "web", "locales", "requirements", "docs", "tools", "Reaper",
-    "launch.py", "install.conf", "run.bat", "run-console.bat", "run.sh",
-    "run.command", "setup.bat", "setup.sh", "setup.command", "README.md",
+    "app", "web", "locales", "requirements", "docs", "tools", "Reaper", "scripts",
+    "launch.py", "install.conf", "run.bat", "setup.bat", "README.md",
     "ISTRUZIONI.md", "LICENSE", "CHANGELOG.md", "pyproject.toml", ".gitattributes",
 }
 PROTECTED_TOP = {"data", "Modelli", "models", "runtime", ".git", "da_eliminare"}

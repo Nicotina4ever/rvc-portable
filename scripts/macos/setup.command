@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # RVC Portable - setup macOS (doppio clic da Finder).
-set -euo pipefail
-cd "$(dirname "$0")"
-
-./setup.sh "$@"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+set -u
+"$SCRIPT_DIR/../linux/setup.sh" "$@"
 STATUS=$?
 
 if [ -t 0 ]; then

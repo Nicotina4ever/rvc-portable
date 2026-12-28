@@ -69,21 +69,21 @@ setup.bat
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git
 cd rvc-portable
-chmod +x setup.sh run.sh run.command
+chmod +x scripts/linux/*.sh scripts/macos/*.command
 
-./setup.sh                  # crea runtime/ (venv Python 3.12) e installa il runtime unificato
-./run.command               # macOS: doppio click oppure da terminale
-./run.sh                    # Linux
+./scripts/linux/setup.sh                  # crea runtime/ (venv Python 3.12) e installa il runtime unificato
+./scripts/macos/run.command               # macOS: doppio click oppure da terminale
+./scripts/linux/run.sh                    # Linux
 ```
 
 Opzioni utili:
 
 ```bash
-./setup.sh --profile cpu       # forza CPU (nessuna GPU)
-./setup.sh --profile cuda118   # Linux con NVIDIA CUDA 11.8
-./setup.sh --profile mps       # macOS: build PyTorch Metal/CPU (RVC gira su CPU)
-./setup.sh --no-training       # salta matplotlib e i pesi training
-./setup.sh --offline wheelhouse/   # installazione da wheel locali
+./scripts/linux/setup.sh --profile cpu       # forza CPU (nessuna GPU)
+./scripts/linux/setup.sh --profile cuda118   # Linux con NVIDIA CUDA 11.8
+./scripts/linux/setup.sh --profile mps       # macOS: build PyTorch Metal/CPU (RVC gira su CPU)
+./scripts/linux/setup.sh --no-training       # salta matplotlib e i pesi training
+./scripts/linux/setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```
 
 ## Aggiornare
@@ -94,7 +94,7 @@ git pull
 ```
 
 Se sono cambiati i requisiti, rilancia `runtime\python.exe -B tools\bootstrap.py --install`
-(Windows) oppure `./setup.sh`: il runtime viene riutilizzato se già presente. I tuoi dati in
+(Windows) oppure `./scripts/linux/setup.sh`: il runtime viene riutilizzato se già presente. I tuoi dati in
 `data/` e i modelli in `Modelli/` non vengono toccati.
 
 ## Disinstallare

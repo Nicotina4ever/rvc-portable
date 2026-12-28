@@ -13,7 +13,7 @@ Pin del **runtime unificato** (Python 3.12, valido per Windows, macOS arm64 e Li
 
 ## Come si installa
 
-`tools/bootstrap.py --install` (chiamato da `setup.bat`, `setup.sh` e dal bundle macOS):
+`tools/bootstrap.py --install` (chiamato da `setup.bat`, `scripts/linux/setup.sh` e dal bundle macOS):
 
 1. `pip install --upgrade pip wheel setuptools`;
 2. `-r base.txt`;

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # RVC Portable - setup/verifica ambiente (Linux/macOS). Runtime unificato: Python 3.12.
 #
-#   ./setup.sh                  installa (Linux: torch PyPI/CUDA 12; macOS: PyPI/MPS)
-#   ./setup.sh --profile cpu    forza CPU (torch CPU)
-#   ./setup.sh --profile cuda118
-#   ./setup.sh --profile cpu --no-training   niente matplotlib/pesi training
-#   ./setup.sh --check          solo verifica
+#   scripts/linux/setup.sh                  installa (Linux: torch PyPI/CUDA 12; macOS: PyPI/MPS)
+#   scripts/linux/setup.sh --profile cpu    forza CPU (torch CPU)
+#   scripts/linux/setup.sh --profile cuda118
+#   scripts/linux/setup.sh --profile cpu --no-training   niente matplotlib/pesi training
+#   scripts/linux/setup.sh --check          solo verifica
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
 
 PY="$(command -v python3.12 || true)"
 if [ -z "$PY" ]; then

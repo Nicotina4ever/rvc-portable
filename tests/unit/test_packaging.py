@@ -10,7 +10,10 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from tools import build_runtime_asset as asset  # noqa: E402
-from tools import check_repo  # noqa: E402
+from tools import (
+    check_repo,  # noqa: E402
+    make_release,  # noqa: E402
+)
 
 
 def test_install_conf_has_required_keys():
@@ -82,6 +85,44 @@ def test_split_archive_keeps_small_file(tmp_path):
 
 def test_check_repo_required_files_present():
     assert check_repo.check_required() == []
+
+
+def test_root_launchers_are_windows_only():
+    for name in ("run.bat", "setup.bat"):
+        assert os.path.isfile(os.path.join(ROOT, name)), name
+    for name in (
+        "run.sh", "setup.sh", "setup-tts.sh", "run.command", "setup.command",
+        "run-console.bat", "PUBBLICA.bat", "PUBBLICA-TUTTO.bat",
+    ):
+        assert not os.path.exists(os.path.join(ROOT, name)), name
+
+
+def test_platform_scripts_are_organized():
+    expected = (
+        "scripts/README.md",
+        "scripts/linux/setup.sh",
+        "scripts/linux/run.sh",
+        "scripts/linux/setup-tts.sh",
+        "scripts/macos/setup.command",
+        "scripts/macos/run.command",
+        "scripts/windows/run-console.bat",
+        "scripts/windows/PUBBLICA.bat",
+        "scripts/windows/PUBBLICA-TUTTO.bat",
+    )
+    for rel in expected:
+        assert os.path.isfile(os.path.join(ROOT, rel)), rel
+
+
+def test_release_includes_launch_scripts():
+    for rel in (
+        "run.bat", "setup.bat",
+        "scripts/linux/setup.sh", "scripts/linux/run.sh",
+        "scripts/macos/setup.command", "scripts/macos/run.command",
+        "scripts/windows/run-console.bat",
+    ):
+        assert rel in make_release.APP_INCLUDE, rel
+    assert "run.sh" not in make_release.APP_INCLUDE
+    assert "run.command" not in make_release.APP_INCLUDE
 
 
 def test_check_repo_flags_local_paths():

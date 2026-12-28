@@ -870,7 +870,7 @@
   "tts.referenceLabel": "Riferimento voce",
   "tts.referencePlaceholder": "Percorso file audio di clonazione",
   "tts.referenceSaved": "Riferimento salvato.",
-  "tts.runtimeHint": "Serve il runtime unificato (Python 3.12): esegui setup.bat / setup.sh oppure usa RVC Portable.app.",
+    "tts.runtimeHint": "Serve il runtime unificato (Python 3.12): esegui setup.bat (Windows) o scripts/linux/setup.sh (Linux/macOS), oppure usa RVC Portable.app.",
   "tts.runtimeMissing": "Runtime TTS non installato",
   "tts.runtimeReady": "Runtime TTS pronto",
   "tts.runtimeTitle": "Runtime TTS",

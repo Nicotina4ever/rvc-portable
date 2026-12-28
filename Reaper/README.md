@@ -5,7 +5,7 @@ e li importa in una **traccia figlia** sotto la traccia sorgente, come fa UVR pe
 
 ## Installazione
 
-1. Assicurati che RVC Portable sia installato e funzionante (`run.bat` / `./run.sh`).
+1. Assicurati che RVC Portable sia installato e funzionante (`run.bat` / `./scripts/linux/run.sh`).
 2. In REAPER: **Actions → Show action list → New action… → Load ReaScript…**
 3. Seleziona `Reaper/RVC_Portable.lua`.
 4. (opzionale) carica anche `Reaper/RVC_Portable_Settings.lua` per cambiare modello e parametri.

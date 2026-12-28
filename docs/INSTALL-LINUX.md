@@ -18,8 +18,8 @@ Scegli una cartella scrivibile, ad esempio `~/opt/rvc-portable`:
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/opt/rvc-portable
 cd ~/opt/rvc-portable
-chmod +x setup.sh run.sh
-./setup.sh --profile cuda118    # oppure --profile cpu / auto
+chmod +x scripts/linux/*.sh
+./scripts/linux/setup.sh --profile cuda118    # oppure --profile cpu / auto
 ```
 
 Il bootstrap crea `runtime/` (venv Python 3.12) con il **runtime unificato**: installa
@@ -31,22 +31,22 @@ fairseq, TTS Qwen3/Chatterbox/Audio8; scarica gli asset RVC 3.12
 Opzioni:
 
 ```bash
-./setup.sh --profile cpu           # nessuna GPU (torch CPU)
-./setup.sh --profile cuda118       # NVIDIA CUDA 11.8
-./setup.sh --profile auto          # PyPI (CUDA 12 per torch)
-./setup.sh --profile cpu --no-training  # niente matplotlib/pesi training
-./setup.sh --offline wheelhouse/   # installazione da wheel locali
+./scripts/linux/setup.sh --profile cpu           # nessuna GPU (torch CPU)
+./scripts/linux/setup.sh --profile cuda118       # NVIDIA CUDA 11.8
+./scripts/linux/setup.sh --profile auto          # PyPI (CUDA 12 per torch)
+./scripts/linux/setup.sh --profile cpu --no-training  # niente matplotlib/pesi training
+./scripts/linux/setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```
 
 ## Avvio
 
 ```bash
-./run.sh
+./scripts/linux/run.sh
 ```
 
 - Se Chrome/Chromium/Edge è presente si apre una finestra app dedicata; altrimenti il browser
   predefinito.
-- Modalità server (no browser): `./run.sh --headless --console` — stampa l'URL con il token.
+- Modalità server (no browser): `./scripts/linux/run.sh --headless --console` — stampa l'URL con il token.
 
 ## Configurazione iniziale
 
@@ -70,7 +70,7 @@ Per l'uso locale:
 
 ```bash
 ./runtime/bin/python3 -m app --doctor
-./run.sh --headless --console &
+./scripts/linux/run.sh --headless --console &
 # poi: curl http://127.0.0.1:<porta>/api/health
 ```
 
@@ -81,7 +81,7 @@ Esito atteso `OK`: Python 3.12, torch 2.7, Motore RVC 3.12, Pesi base, Percorsi,
 ```bash
 cd ~/opt/rvc-portable
 git pull
-./setup.sh        # reinstalla/aggiorna le dipendenze nel runtime
+./scripts/linux/setup.sh        # reinstalla/aggiorna le dipendenze nel runtime
 ```
 
 ## Disinstallare
@@ -93,6 +93,6 @@ Se hai usato la modalità non portatile: `~/.local/share/NLTools/RVC`.
 
 - **Errori "no matching distribution" o wheel mancanti** → stai usando Python diverso da 3.12.
 - **CUDA non rilevata** → controlla `nvidia-smi` e i driver; usa `--profile cpu` nel frattempo.
-- **Manca un browser** → `./run.sh --browser none` e apri l'URL stampato.
+- **Manca un browser** → `./scripts/linux/run.sh --browser none` e apri l'URL stampato.
 - **Wayland/PipeWire** → se la finestra app non parte, usa il browser predefinito
   (`--browser default`).
