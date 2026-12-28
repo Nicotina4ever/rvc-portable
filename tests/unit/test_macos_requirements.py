@@ -20,6 +20,9 @@ def test_posix_pins_use_prebuilt_wheels():
     assert "av==10.0.0" not in base and "av==10.0.0" not in engine
     assert "soundfile==0.13.1" in base
     assert "ffmpeg-python==0.2.0" in engine
+    # tensorboardX 2.6.1 vuole protobuf>=4.22.3, in conflitto con il pin 3.20.3
+    assert "tensorboardX==2.6" in engine
+    assert "tensorboardX==2.6.1" not in engine
 
 
 def test_macos_bundle_script_and_workflow():

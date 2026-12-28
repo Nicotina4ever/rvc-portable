@@ -20,6 +20,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - `fairseq` e `pyworld` compilano con il numpy/Cython del venv (`--no-build-isolation`,
   `cython>=3`, `setuptools<70`; `pyworld 0.3.5` richiede Cython 3, `fairseq 0.12.2` compila
   anche con Cython 3): serve solo Xcode Command Line Tools.
+- `tensorboardX==2.6` (invece di 2.6.1, che richiede `protobuf>=4.22.3`): risolve il conflitto
+  con il pin `protobuf==3.20.3` che bloccava la risoluzione di pip.
 - `setup.sh` richiede Python 3.10 esatto e verifica Xcode Command Line Tools con messaggi
   operativi; i profili `cpu`/`mps` usano le wheel macOS dell'indice PyTorch.
 
