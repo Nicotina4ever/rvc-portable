@@ -1769,18 +1769,27 @@
   scroll-margin-top: 84px;
 }
 
-.help-links,
-.about-links {
-  display: flex;
-  align-items: center;
-  gap: 8px 16px;
-  flex-wrap: wrap;
+.contact-list {
+  display: grid;
+  gap: 6px;
 }
 
-.help-links a,
-.about-links a {
+.contact-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.contact-label {
+  color: var(--text-mute);
+  font-size: var(--text-sm);
+}
+
+.contact-row a {
   color: var(--accent-strong);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* Anti-slop pass (docs/UI-STYLE.md): base neutra, un solo accento viola,

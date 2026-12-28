@@ -228,4 +228,5 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 - Asset statici con `Cache-Control: no-cache`; test: 290 passati, 7 saltati; check web/UI/copy/i18n verdi.
 - Design pass anti-slop: palette dal logo (viola/rosa) sulle superfici scure, etichette in
   minuscolo naturale, badge e raggi più sobri, card piatte, niente glow/animazioni decorative,
-  dropzone a nastro; footer con link a sito, email e GitHub dell'autore.
+  dropzone a nastro; nel footer resta solo "Powered by Nicola Lanci" → sito, con i contatti
+  completi in Aiuto → Contatti.
