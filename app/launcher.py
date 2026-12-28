@@ -78,7 +78,7 @@ def run(paths: AppPaths, args) -> int:
     if existing is not None and not args.port:
         url = "http://127.0.0.1:%d/?t=%s" % (existing.port, existing.token)
         logger.info("istanza gia' attiva (pid %s): apro %s", existing.pid, url)
-        _open_existing(url, args)
+        _open_existing(url, args, paths)
         return 0
 
     port = args.port or find_free_port(args.host)
@@ -480,11 +480,12 @@ def _open_browser(url: str, args, paths: AppPaths) -> Tuple[Optional[subprocess.
         return None, "none"
 
 
-def _open_existing(url: str, args) -> None:
+def _open_existing(url: str, args, paths: AppPaths) -> None:
     if getattr(args, "headless", False) or getattr(args, "browser", "auto") == "none":
         print(url, flush=True)
         return
-    webbrowser.open(url)
+    _process, mode = _open_browser(url, args, paths)
+    LOGGER.info("istanza esistente: interfaccia aperta (%s)", mode)
 
 
 # ---------------------------------------------------------------------------

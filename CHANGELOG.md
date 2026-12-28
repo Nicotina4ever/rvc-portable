@@ -4,6 +4,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 
 ## [Unreleased]
 
+### Avvio e interfaccia
+
+- Riapertura su istanza già attiva: `run.bat` apre la finestra app (Chrome/Edge `--app`),
+  non una scheda del browser predefinito; corretto il caso della copia headless in background.
+- Asset statici serviti con `Cache-Control: no-cache`: dopo un aggiornamento la finestra non
+  resta su JS/CSS vecchi.
+- Voce: barra compatta «Motori TTS: X di Y installati» con pulsante **Controlla i motori TTS**
+  che apre **Spazio e manutenzione → Modelli e componenti**; rimossi il riquadro profilo
+  hardware e la card runtime con una sola riga. I modelli mancanti restano scaricabili.
+- Spazio: componenti raggruppati (Motori TTS, QA e runtime, Addestramento), etichette leggibili
+  al posto di `tts-model`/`training-assets`, riepilogo installati e scroll diretto alla sezione
+  quando si arriva da Voce.
+
 ### Aggiunto (profili runtime)
 
 - Profili di installazione espliciti: `--profile cpu` (torch CPU), `--profile cuda118`

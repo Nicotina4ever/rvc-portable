@@ -216,3 +216,13 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
   già presente. `--no-training` salta `matplotlib` e i pesi training; `scikit-learn` resta
   perché richiesto da librosa. MPS resta sperimentale per RVC e non usato dai worker TTS;
   il training richiede NVIDIA CUDA. Il runtime llama è disponibile come componente Windows.
+
+## Avvio e UI (28/12/2026)
+
+- `run.bat` apre la finestra app Chrome/Edge (`--app`) con tray; se esiste un'altra istanza,
+  la riapre nella stessa modalità invece di aprire una scheda nel browser predefinito.
+- Voce mostra una barra compatta dei motori TTS con il pulsante **Controlla i motori TTS**
+  che porta a **Spazio e manutenzione → Modelli e componenti** (scroll automatico).
+- Spazio raggruppa i componenti in Motori TTS, QA e runtime, Addestramento; niente più
+  identificatori tecnici (`tts-model`, `qa-model`) nelle righe.
+- Asset statici con `Cache-Control: no-cache`; test: 290 passati, 7 saltati; check web/UI/copy/i18n verdi.

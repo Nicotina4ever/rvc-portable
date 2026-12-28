@@ -10,6 +10,16 @@ from starlette.staticfiles import StaticFiles
 
 from ..paths import AppPaths
 
+
+class NoCacheStaticFiles(StaticFiles):
+    """Asset locali sempre rivalidati: dopo un aggiornamento non resta la UI vecchia."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 STATIC_DIRS = {
     "/css": "css",
     "/js": "js",
@@ -23,7 +33,7 @@ def mount_static(app: FastAPI, paths: AppPaths) -> None:
     for prefix, folder in STATIC_DIRS.items():
         directory = os.path.join(web_dir, folder) if folder != "locales" else paths.locales_dir
         if os.path.isdir(directory):
-            app.mount(prefix, StaticFiles(directory=directory), name="static-" + folder)
+            app.mount(prefix, NoCacheStaticFiles(directory=directory), name="static-" + folder)
 
     index_path = os.path.join(web_dir, "index.html")
 
@@ -43,7 +53,11 @@ def mount_static(app: FastAPI, paths: AppPaths) -> None:
             and candidate.startswith(os.path.abspath(web_dir) + os.sep)
             and os.path.isfile(candidate)
         ):
-            return FileResponse(candidate)
+            return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
         if not os.path.isfile(index_path):
             return RedirectResponse(url="/api/health")
-        return FileResponse(index_path, media_type="text/html; charset=utf-8")
+        return FileResponse(
+            index_path,
+            media_type="text/html; charset=utf-8",
+            headers={"Cache-Control": "no-cache"},
+        )

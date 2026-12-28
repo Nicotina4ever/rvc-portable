@@ -16,7 +16,7 @@ export const ttsView = {
   id: "tts",
   titleKey: "nav.tts",
 
-  async mount(root) {
+  async mount(root, ctx) {
     let projects = [];
     let current = null;
     let runtime = null;
@@ -50,14 +50,41 @@ export const ttsView = {
       return Boolean(runtime && runtime.runtime && runtime.runtime.available);
     }
 
+    function openComponents() {
+      if (ctx && typeof ctx.navigate === "function") {
+        ctx.navigate("storage", { focus: "components" });
+      }
+    }
+
     function renderRuntime() {
       clear(runtimeHost);
       if (!runtime) return;
-      const ok = runtime.runtime && runtime.runtime.available;
-      const missing = (runtime.variants || []).filter((item) => !item.model_installed);
-      runtimeHost.hidden = ok && missing.length === 0;
-      if (runtimeHost.hidden) return;
-      const rows = h("ul", { class: "component-list" });
+      const info = runtime.runtime || {};
+      const ok = Boolean(info.available);
+      const variants = runtime.variants || [];
+      const missing = variants.filter((item) => !item.model_installed);
+      const installed = variants.length - missing.length;
+      const status = !ok ? "bad" : (missing.length ? "warn" : "ok");
+      const summary = ok
+        ? t("tts.enginesSummary", { installed, total: variants.length })
+        : t("tts.runtimeMissing");
+      const detail = ok
+        ? (missing.length ? t("tts.enginesMissing", { count: missing.length }) : t("tts.enginesAllReady"))
+        : (info.error || t("tts.runtimeHint"));
+      runtimeHost.appendChild(div("engines-bar" + (ok && !missing.length ? " is-ready" : ""),
+        div("engines-bar-main",
+          h("span", { class: "status-dot dot-" + status }),
+          div("engines-bar-copy",
+            h("strong", { text: summary }),
+            h("span", { class: "field-hint", text: detail }))),
+        btn(t("tts.manageEngines"), {
+          variant: "secondary",
+          iconName: "layers",
+          title: t("tts.manageEnginesTitle"),
+          onClick: openComponents,
+        })));
+      if (!ok || !missing.length) return;
+      const rows = h("ul", { class: "component-list engines-missing" });
       missing.forEach((item) => {
         const comp = componentItems.find((c) => c.id === item.component_id) || {};
         const busy = comp.status === "downloading";
@@ -78,19 +105,9 @@ export const ttsView = {
                   } catch (err) { toast.error(err); }
                 },
               })
-        ));
+          ));
       });
-      const hw = runtime.hardware || {};
-      runtimeHost.appendChild(card({
-        title: t("tts.runtimeTitle"),
-        children: [
-          h("p", { class: "field-hint", text: t("tts.profileLine", { profile: hw.profile || "?", vram: hw.vram_gb || 0, ram: hw.ram_gb || 0, lfm: hw.lfm_model || "-" }) }),
-          div("status-row", h("span", { class: "status-dot dot-" + (ok ? "ok" : "bad") }),
-            h("span", { class: "status-value", text: ok ? t("tts.runtimeReady") : t("tts.runtimeMissing") })),
-          h("p", { class: "field-hint", text: ok ? t("tts.modelsHint") : (runtime.runtime.error || t("tts.runtimeHint")) }),
-          rows,
-        ],
-      }));
+      runtimeHost.appendChild(rows);
     }
 
     function schedulePoll() {
