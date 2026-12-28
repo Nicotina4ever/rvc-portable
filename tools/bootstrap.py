@@ -1,7 +1,7 @@
 """Setup e verifica dell'ambiente multi-OS.
 
 Windows: verifica/ripristina il runtime portatile (Python 3.9.13 con il motore).
-macOS/Linux: crea ``runtime/`` come virtualenv Python 3.10 con i pin verificati.
+macOS/Linux: crea ``runtime/`` come virtualenv Python 3.10 (esatto) con i pin verificati.
 
 Uso:
     python tools/bootstrap.py --check
@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from typing import List, Optional
@@ -231,25 +232,57 @@ def ensure_base_models(python: str) -> int:
     return _run([python, "-B", "-c", BASE_MODELS_SCRIPT], check=False)
 
 
-def _find_posix_python() -> Optional[str]:
-    import shutil
+def _python_is_310(path: str) -> bool:
+    try:
+        completed = subprocess.run(
+            [path, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except Exception:
+        return False
+    return completed.returncode == 0 and completed.stdout.strip() == "3.10"
 
-    for name in ("python3.10", "python3.11", "python3"):
+
+def _find_posix_python() -> Optional[str]:
+    """Cerca un Python 3.10: i pin POSIX (numpy 1.23.5, numba 0.56) non hanno wheel oltre."""
+    for name in ("python3.10", "python3"):
         found = shutil.which(name)
-        if found:
+        if found and _python_is_310(found):
             return found
     return None
+
+
+def _darwin_has_clang() -> bool:
+    if sys.platform != "darwin":
+        return True
+    if shutil.which("cc") is None:
+        return False
+    try:
+        completed = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True, timeout=20)
+    except Exception:
+        return False
+    return completed.returncode == 0
 
 
 def install_posix(args) -> int:
     python = _find_posix_python()
     if not python:
-        print("Python 3.10+ non trovato. Installa Python (python.org o brew/apt) e riprova.")
+        print("Serve Python 3.10 (non 3.11/3.12): i pin del motore (numpy 1.23.5, numba 0.56,")
+        print("fairseq 0.12.2) hanno wheel solo fino alla 3.10 e oltre si compila da sorgente.")
+        if sys.platform == "darwin":
+            print("Installa Python 3.10 da https://www.python.org/downloads/ e rilancia ./setup.sh,")
+            print("oppure usa l'app gia' pronta RVC-Portable-macOS (vedi docs/INSTALL-MACOS.md).")
+        else:
+            print("Installa python3.10 (es. sudo apt install python3.10 python3.10-venv) e riprova.")
+        return 2
+    if sys.platform == "darwin" and not _darwin_has_clang():
+        print("Mancano gli Xcode Command Line Tools: esegui  xcode-select --install  e rilancia ./setup.sh.")
+        print("Servono solo per compilare fairseq e pyworld; niente Homebrew, pkg-config o ffmpeg.")
         return 2
     venv_python = os.path.join(RUNTIME_DIR, "bin", "python3")
     if not os.path.isfile(venv_python):
         _run([python, "-m", "venv", RUNTIME_DIR])
-    _run([venv_python, "-m", "pip", "install", "--upgrade", "pip<24.1", "wheel", "setuptools"])
+    _run([venv_python, "-m", "pip", "install", "--upgrade", "pip<24.1", "wheel", "setuptools<70", "cython<3"])
     base = os.path.join(ROOT, "requirements", "base.txt")
     engine = os.path.join(ROOT, "requirements", "engine-posix.txt")
     wheelhouse = ""
@@ -266,12 +299,19 @@ def install_posix(args) -> int:
     }.get(args.profile)
     if args.profile == "cuda118":
         _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
-        _run(common + ["-r", engine])
     elif torch_index:
         _run(common + torch_index + ["torch==2.2.2", "torchaudio==2.2.2", "torchvision==0.17.2"])
-        _run(common + ["-r", engine])
-    else:
-        _run(common + ["-r", engine])
+    # --no-build-isolation: fairseq e pyworld compilano con il numpy/Cython del venv.
+    # Senza, pip isolerebbe la build con numpy 2 e Cython 3, incompatibili con i pin.
+    engine_code = _run(common + ["--no-build-isolation", "-r", engine], check=False)
+    if engine_code != 0:
+        print("Installazione del motore interrotta. Se fallisce la compilazione di fairseq/pyworld:")
+        if sys.platform == "darwin":
+            print("  xcode-select --install   # Xcode Command Line Tools (una volta sola)")
+        else:
+            print("  sudo apt install build-essential python3.10-dev")
+        print("In alternativa usa l'app gia' pronta RVC-Portable-macOS (docs/INSTALL-MACOS.md).")
+        return 1
     ensure_base_models(venv_python)
     probe = verify(venv_python)
     if not (probe.get("rvc_python") and probe.get("fairseq")):

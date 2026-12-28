@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Costruisce RVC Portable.app per macOS con Python e dipendenze incorporati.
+#
+# Va eseguito su macOS (o in GitHub Actions). Scarica una CPython 3.10 portabile
+# (python-build-standalone), installa i requirements nel runtime incorporato,
+# impacchetta l'app con Info.plist e la firma ad-hoc.
+#
+#   ./tools/build_macos_bundle.sh [arm64|x86_64]
+#
+# Output: dist/RVC-Portable-macOS-<arch>.zip
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+ARCH="${1:-$(uname -m)}"
+case "$ARCH" in
+    arm64|aarch64) PBS_ARCH="aarch64"; ARCH="arm64" ;;
+    x86_64) PBS_ARCH="x86_64" ;;
+    *) echo "Architettura non supportata: $ARCH (usa arm64 o x86_64)" >&2; exit 2 ;;
+esac
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "Questo script va eseguito su macOS (o in GitHub Actions)." >&2
+    exit 2
+fi
+if [ "$(uname -m)" != "$ARCH" ]; then
+    echo "Richiesta build $ARCH su host $(uname -m): fairseq/pyworld vanno compilati sulla stessa architettura." >&2
+    exit 2
+fi
+
+VERSION="$(python3 -c "import re; print(re.search(r'\"([0-9][0-9.]*)\"', open('app/__init__.py', encoding='utf-8').read()).group(1))")"
+BUILD="dist/macos-build-$ARCH"
+rm -rf "$BUILD"
+mkdir -p "$BUILD" dist
+
+echo "== Runtime Python 3.10 portabile ($ARCH) =="
+PY_URL="${RVC_PBS_URL:-}"
+if [ -z "$PY_URL" ]; then
+    # Ultimo tag di python-build-standalone con Python 3.10 (dalla 20251101 non c'e' piu').
+    PBS_TAG="${RVC_PBS_TAG:-20251014}"
+    python3 - "$PBS_ARCH" "$PBS_TAG" > "$BUILD/pbs-url.txt" <<'PY'
+import json
+import sys
+import urllib.request
+
+arch = sys.argv[1]
+tag = sys.argv[2]
+url = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/tags/%s" % tag
+with urllib.request.urlopen(url, timeout=60) as resp:
+    data = json.load(resp)
+for asset in data.get("assets", []):
+    name = asset["name"]
+    if "cpython-3.10." in name and ("-%s-apple-darwin-install_only.tar.gz" % arch) in name:
+        print(asset["browser_download_url"])
+        break
+PY
+    PY_URL="$(cat "$BUILD/pbs-url.txt")"
+fi
+if [ -z "$PY_URL" ]; then
+    echo "Nessuna distribuzione Python 3.10 trovata per $ARCH (imposta RVC_PBS_URL)." >&2
+    exit 1
+fi
+echo "  $PY_URL"
+curl -fsSL "$PY_URL" -o "$BUILD/python.tar.gz"
+mkdir -p "$BUILD/pyextract"
+tar -xzf "$BUILD/python.tar.gz" -C "$BUILD/pyextract"
+mv "$BUILD/pyextract/python" "$BUILD/runtime"
+PY="$BUILD/runtime/bin/python3"
+"$PY" --version
+
+export PIP_DISABLE_PIP_VERSION_CHECK=1
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
+"$PY" -m ensurepip --upgrade >/dev/null 2>&1 || true
+"$PY" -m pip install --upgrade "pip<24.1" wheel "setuptools<70" "cython<3"
+"$PY" -m pip install -r requirements/base.txt
+"$PY" -m pip install --no-build-isolation -r requirements/engine-posix.txt
+"$PY" -m pip check
+
+echo "== App bundle =="
+APP="$BUILD/RVC Portable.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mv "$BUILD/runtime" "$APP/Contents/Resources/runtime"
+for item in app web locales docs tools requirements launch.py README.md CHANGELOG.md; do
+    if [ -e "$item" ]; then
+        cp -R "$item" "$APP/Contents/Resources/"
+    fi
+done
+mkdir -p "$APP/Contents/Resources/Modelli" "$APP/Contents/Resources/Progetto" "$APP/Contents/Resources/data"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>it</string>
+    <key>CFBundleDisplayName</key><string>RVC Portable</string>
+    <key>CFBundleExecutable</key><string>RVC Portable</string>
+    <key>CFBundleIdentifier</key><string>it.nltools.rvcportable</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>RVC Portable</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+    <key>CFBundleVersion</key><string>${VERSION}</string>
+    <key>LSMinimumSystemVersion</key><string>12.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+cat > "$APP/Contents/MacOS/RVC Portable" <<'LAUNCH'
+#!/bin/bash
+set -euo pipefail
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+cd "$RES"
+if [ ! -x "$RES/runtime/bin/python3" ]; then
+    osascript -e 'display alert "RVC Portable" message "Runtime incluso mancante: riscarica il pacchetto."' >/dev/null 2>&1 || true
+    exit 1
+fi
+exec "$RES/runtime/bin/python3" launch.py "$@"
+LAUNCH
+chmod +x "$APP/Contents/MacOS/RVC Portable"
+cat > "$APP/Contents/Resources/run-console.command" <<'CONSOLE'
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+exec ./runtime/bin/python3 launch.py --console "$@"
+CONSOLE
+chmod +x "$APP/Contents/Resources/run-console.command"
+
+echo "== Smoke test =="
+(
+    cd "$APP/Contents/Resources"
+    ./runtime/bin/python3 - <<'SMOKE'
+import sys
+sys.path.insert(0, ".")
+import app  # noqa: F401
+import torch, torchaudio, fairseq, av, fastapi, rvc_python  # noqa: F401
+print("smoke ok: torch", torch.__version__, "| av", av.__version__, "| python", sys.version.split()[0])
+SMOKE
+)
+
+if command -v codesign >/dev/null 2>&1; then
+    echo "== Firma ad-hoc =="
+    codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "  firma ad-hoc non riuscita (non bloccante)"
+fi
+
+echo "== Zip =="
+OUT="dist/RVC-Portable-macOS-${ARCH}.zip"
+rm -f "$OUT"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT"
+ls -lh "$OUT"
+echo "Pronto: $OUT"

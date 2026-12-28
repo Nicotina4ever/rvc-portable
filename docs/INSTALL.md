@@ -14,13 +14,16 @@ Nessun installer amministrativo, nessuna cartella di sistema: tutto vive nella c
 | | Windows | macOS | Linux |
 |---|---|---|---|
 | Sistema | Windows 10/11 64 bit | macOS 12+ | distro 64 bit aggiornata |
-| Python | **non richiesto** (runtime scaricato da `setup.bat`) | 3.10+ | 3.10+ |
-| Strumenti | — | Xcode Command Line Tools | `build-essential`, `python3-dev`, `libsndfile1` |
+| Python | **non richiesto** (runtime scaricato da `setup.bat`) | **3.10** (o `RVC Portable.app` senza Python) | **3.10** |
+| Strumenti | — | Xcode Command Line Tools | `build-essential`, `python3.10-dev` |
 | Disco | ~12 GB liberi durante l'installazione (~7 GB dopo) | ~7 GB | ~7 GB |
 | GPU | opzionale; NVIDIA CUDA 11.8+ consigliata | opzionale; MPS sperimentale | opzionale; NVIDIA CUDA 11.8+ |
 | Browser | Edge o Chrome | Safari/Chrome/Edge | Chrome/Chromium |
 
 La conversione funziona **anche su CPU** (più lenta); la GPU è consigliata.
+
+Su macOS c'è anche il **pacchetto pronto** `RVC Portable.app` (Python e librerie già
+incorporati, niente Homebrew/Xcode/pkg-config): vedi [INSTALL-MACOS.md](INSTALL-MACOS.md).
 
 ## Scegliere la cartella di installazione
 

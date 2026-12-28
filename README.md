@@ -124,6 +124,14 @@ Dettagli e troubleshooting: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
 
 ### macOS 12+ (Apple Silicon / Intel)
 
+**Pacchetto pronto**: scarica `RVC-Portable-macOS-arm64.zip` (Apple Silicon) o
+`RVC-Portable-macOS-x86_64.zip` (Intel) dalle Release o dagli artefatti della workflow
+**macOS Bundle**, scompattalo e apri `RVC Portable.app` (primo avvio: clic destro → Apri).
+Python, librerie e motore sono già dentro: niente Homebrew, Xcode, pkg-config o ffmpeg.
+Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
+
+Dal sorgente:
+
 ```bash
 git clone https://github.com/Nicotina4ever/rvc-portable.git ~/Applications/RVC-Portable
 cd ~/Applications/RVC-Portable
@@ -132,7 +140,8 @@ chmod +x setup.sh run.sh run.command setup.command
 ./run.command       # oppure doppio click nel Finder
 ```
 
-Prerequisiti: Python 3.10+, Xcode Command Line Tools (per compilare fairseq), `ffmpeg` non necessario.
+Prerequisiti: Python **3.10** esatto, Xcode Command Line Tools (per compilare fairseq e
+pyworld). Homebrew, pkg-config e ffmpeg non servono.
 MPS è **sperimentale**: in caso di problemi imposta device `cpu` nelle Avanzate.
 Guida: [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md).
 
@@ -146,7 +155,7 @@ chmod +x setup.sh run.sh
 ./run.sh
 ```
 
-Prerequisiti: Python 3.10+, `build-essential`, `libsndfile1`; per CUDA i driver NVIDIA.
+Prerequisiti: Python 3.10 esatto, `build-essential`; per CUDA i driver NVIDIA.
 Guida: [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
 
 ### Aggiornare

@@ -109,6 +109,10 @@ Su macOS/Linux: `./setup.sh` e `./run.sh`.
 - `.github/workflows/release.yml` (manuale): crea gli archivi **sorgente** per i tre OS.
   Il runtime Windows non viene ricostruito in CI (servirebbe una macchina Windows con GPU e
   ~6 GB di dipendenze): va allegato manualmente come descritto sopra.
+- `.github/workflows/macos-bundle.yml`: costruisce il pacchetto pronto `RVC Portable.app`
+  per macOS (arm64 e x86_64) e produce `dist/RVC-Portable-macOS-<arch>.zip` come artefatto.
+  Quando si pubblica una release, lo zip viene allegato da solo; in alternativa:
+  `gh workflow run macos-bundle.yml` e poi scarica l'artefatto dalla run.
 
 Aggiornando il runtime in futuro, cambia `--tag` (es. `runtime-v3.0.1`) e rilancia il comando:
 `install.conf` verrà aggiornato con il nuovo hash.

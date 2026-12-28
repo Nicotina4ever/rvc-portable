@@ -4,8 +4,7 @@
 
 ```bash
 sudo apt update
-sudo apt install -y python3.10 python3.10-venv python3.10-dev \
-                    build-essential libsndfile1 pkg-config git
+sudo apt install -y python3.10 python3.10-venv python3.10-dev build-essential git
 ```
 
 Per CUDA: driver NVIDIA proprietari installati (CUDA 11.8 compatibile) e `nvidia-smi` funzionante.
@@ -23,7 +22,9 @@ chmod +x setup.sh run.sh
 
 Il bootstrap crea `runtime/` (venv Python 3.10), installa `pip<24.1` (per `omegaconf==2.0.6`),
 `requirements/base.txt` e `requirements/engine-posix.txt`, scarica i pesi base HuBERT/RMVPE
-(`hubert_base.pt`, `rmvpe.pt`) e verifica il motore.
+(`hubert_base.pt`, `rmvpe.pt`) e verifica il motore. Solo `fairseq` e `pyworld` compilano
+(con il `build-essential`); `av` e `soundfile` arrivano come wheel: `pkg-config`, `ffmpeg` e
+`libsndfile1` non servono.
 
 Opzioni:
 
@@ -85,7 +86,8 @@ Se hai usato la modalità non portatile: `~/.local/share/NLTools/RVC`.
 ## Problemi comuni
 
 - **`fairseq` non compila** → installa `build-essential` e `python3.10-dev`.
-- **`libsndfile` mancante** → `sudo apt install libsndfile1`.
+- **Errori su numpy/numba o "no matching distribution"** → stai usando Python 3.11/3.12:
+  serve Python 3.10 esatto.
 - **CUDA non rilevata** → controlla `nvidia-smi` e i driver; usa `--profile cpu` nel frattempo.
 - **Manca un browser** → `./run.sh --browser none` e apri l'URL stampato.
 - **Wayland/PipeWire** → se la finestra app non parte, usa il browser predefinito

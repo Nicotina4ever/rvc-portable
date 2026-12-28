@@ -12,6 +12,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) · Versione se
 - CI: il job Linux con Python 3.9 usa `ubuntu-24.04` perche' `ubuntu-latest` (26.04)
   non pubblica piu' Python 3.9 e il setup falliva.
 
+### Corretto (macOS)
+
+- Installazione macOS senza Homebrew, pkg-config o ffmpeg: `av==12.3.0` (wheel macOS
+  arm64/x86_64) al posto di `av==10.0.0` che compilava da sorgente, `soundfile==0.13.1`,
+  aggiunto `ffmpeg-python==0.2.0`.
+- `fairseq` e `pyworld` compilano con il numpy/Cython del venv (`--no-build-isolation`,
+  `cython<3`, `setuptools<70`): serve solo Xcode Command Line Tools.
+- `setup.sh` richiede Python 3.10 esatto e verifica Xcode Command Line Tools con messaggi
+  operativi; i profili `cpu`/`mps` usano le wheel macOS dell'indice PyTorch.
+
+### Aggiunto (macOS)
+
+- Pacchetto autonomo `RVC Portable.app`: `tools/build_macos_bundle.sh` incorpora Python
+  3.10 portabile, tutte le dipendenze e la UI in un `.app` (firma ad-hoc, zip con `ditto`).
+- Workflow `.github/workflows/macos-bundle.yml`: costruisce `RVC-Portable-macOS-arm64.zip`
+  e `-x86_64.zip` (runner macos-14 e macos-15-intel) e allega lo zip alla release.
+- Guida [docs/INSTALL-MACOS.md](docs/INSTALL-MACOS.md) aggiornata con pacchetto pronto,
+  Gatekeeper, posizione di `Modelli/` e build del bundle.
+
 ## [3.5.0] — 2026-12-28
 
 Voce (TTS) modulare con motori opzionali, runtime laterale Python 3.12 e restyling.

@@ -1,5 +1,5 @@
 # Dipendenze del backend web/API (comuni a tutti i sistemi operativi).
-# Compatibili con Python 3.9 (runtime Windows) e 3.9–3.12 (macOS/Linux).
+# Compatibili con Python 3.9 (runtime Windows) e 3.10 (runtime macOS/Linux).
 #
 # NOTA: il motore RVC non è qui: vedi engine-windows.txt / engine-posix.txt.
 fastapi==0.88.0
@@ -13,6 +13,8 @@ certifi==2022.12.7
 charset-normalizer==2.1.1
 idna==3.4
 urllib3==1.26.13
-soundfile==0.11.0
-av==10.0.0
+# soundfile 0.13 ha wheel con libsndfile incorporato; av 12 ha wheel per macOS
+# arm64/x86_64 e Linux (la 10.0.0 compilava da sorgente e chiedeva pkg-config + ffmpeg).
+soundfile==0.13.1
+av==12.3.0
 numpy==1.23.5

@@ -1,0 +1,54 @@
+name: macOS Bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "tools/build_macos_bundle.sh"
+      - "tools/bootstrap.py"
+      - "requirements/**"
+      - "app/**"
+      - "web/**"
+      - "locales/**"
+      - "launch.py"
+      - ".github/workflows/macos-bundle.yml"
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    name: Bundle macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Costruisci RVC Portable.app
+        run: bash tools/build_macos_bundle.sh ${{ matrix.arch }}
+      - name: Carica l'archivio
+        uses: actions/upload-artifact@v4
+        with:
+          name: RVC-Portable-macOS-${{ matrix.arch }}
+          path: dist/RVC-Portable-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Allega alla release
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          fi
+          gh release upload "$TAG" "dist/RVC-Portable-macOS-${{ matrix.arch }}.zip" --clobber
