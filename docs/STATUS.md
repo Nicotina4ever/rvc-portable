@@ -8,7 +8,7 @@ cosa resta da verificare**. Aggiornalo a ogni rilascio.
 | Componente | Versione | Release |
 |---|---|---|
 | RVC Portable (PC) | **3.5.0** | <https://github.com/Nicotina4ever/rvc-portable/releases/tag/v3.5.0> |
-| Runtime Windows | unificato Python 3.12 (preparato da `setup.bat`; asset opzionale tag `runtime-v3.2.0`) | — |
+| Runtime Windows | unificato Python 3.12 (preparato al volo da `runtime\prepare_runtime.bat` / `setup.bat`; nessun asset pesante di default) | — |
 | RVC-Droid (Android) | **4.0** | <https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.0> |
 | Motore | RVC 3.12 (Transformers) + torch 2.7.1+cu118 + transformers 4.57.3 | — |
 

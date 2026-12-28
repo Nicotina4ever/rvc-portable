@@ -8,10 +8,11 @@ e archivia i risultati dove vuoi.
 
 Repository: <https://github.com/Nicotina4ever/rvc-portable> · Android: <https://github.com/Nicotina4ever/rvc-droid> · [Istruzioni pratiche](ISTRUZIONI.md)
 
-Si installa **da solo in una cartella a tua scelta**: il repository resta leggero (~3 MB),
-`setup.bat` prepara una volta il **runtime unificato Python 3.12** (~6 GB, RVC 3.12 + TTS +
-training) dentro la cartella e poi tutto funziona offline, senza console e senza installazioni
-di sistema.
+Si installa **da solo in una cartella a tua scelta**: sorgenti e pacchetti restano leggeri
+(~2 MB). `runtime\prepare_runtime.bat` (o `setup.bat`) prepara il **runtime Python 3.12 minimo**:
+scarica Python portatile (~40 MB) e installa solo i requirements adatti all'hardware (CPU o
+NVIDIA CUDA). Il runtime completo occupa ~6 GB dopo l'installazione; pesi training e modelli
+TTS/QA non sono inclusi e si scaricano su richiesta.
 
 <p align="center">
   <img src="docs/img/dashboard.png" alt="Dashboard di RVC Portable" width="860">
@@ -26,9 +27,9 @@ di sistema.
 |---|---|
 | **Versione** | 3.5.0 |
 | **Motore** | RVC 3.12 (Transformers, senza fairseq) + TTS Qwen3/Chatterbox/Audio8/LFM |
-| **Runtime Windows** | unico Python 3.12 portatile (torch 2.7.1 CUDA 11.8), preparato da `setup.bat` in `runtime/` |
+| **Runtime Windows** | Python 3.12 portatile + requirements (CPU / CUDA 11.8 / CUDA 12.8), preparato da `prepare_runtime.bat` / `setup.bat` in `runtime/` |
 | **Runtime macOS/Linux** | unico Python 3.12 + venv gestito da `tools/bootstrap.py` |
-| **Repository** | solo sorgenti (~3 MB): runtime e modelli non sono versionati |
+| **Repository** | solo sorgenti (~2 MB): runtime, pesi e modelli non sono versionati |
 | **UI** | SPA statica (HTML/CSS/JS, zero build) + FastAPI locale |
 | **Lingue** | Italiano / English (cambio istantaneo) |
 | **Android** | RVC-Droid 4.0 (Kotlin/Compose, rotazione libera, layout a due colonne) |
@@ -118,16 +119,18 @@ Dopo il primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il fluss
 ```bat
 git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"
 cd /d "D:\App\RVC-Portable"
-setup.bat     :: prepara il runtime Python 3.12 (auto CUDA 11.8/CPU) e i modelli base
-run.bat       :: avvia l'app; al primo avvio lancia setup.bat da solo
+runtime\prepare_runtime.bat :: menu automatico/CPU/CUDA 11.8/CUDA 12.8; scarica Python e installa i requirements
+setup.bat                   :: installa e verifica (stesse opzioni; usato anche da run.bat)
+run.bat                     :: avvia l'app; al primo avvio prepara il runtime da solo
 ```
 
-Senza GPU NVIDIA il profilo viene rilevato automaticamente (AMD/Intel/NPU → CPU); RTX 50/Hopper usano automaticamente `cuda128`; puoi forzare `--profile cuda118` o `--profile cuda128`
-con `setup.bat --profile cpu`, saltare i modelli TTS/QA con `--no-models` e il training con
-`--no-training`.
+Il profilo viene rilevato automaticamente: RTX 40 e precedenti → CUDA 11.8, RTX 50/Hopper →
+CUDA 12.8, AMD/Intel/NPU → CPU. Puoi forzare `--profile cpu`, `--profile cuda118` o
+`--profile cuda128`. Pesi base training e modelli TTS/QA non sono scaricati di default:
+usa `--with-training` (~400 MB) e `--with-models` (~7 GB) solo se servono.
 
 Senza git: scarica lo ZIP del repository da GitHub e scompattalo nella cartella scelta.
-Per l'installazione offline: `set "RVC_RUNTIME_ZIP=D:\Download\runtime.zip"` e poi `setup.bat`.
+Per l'installazione offline/preconfezionata (opzionale): `set "RVC_RUNTIME_ZIP=D:\Download\runtime.zip"` e poi `setup.bat`.
 Dettagli e troubleshooting: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
 
 ### macOS 12+ (Apple Silicon)
@@ -189,8 +192,8 @@ rilancia `setup.bat` / `./setup.sh`.
 ```text
 rvc-portable/
 ├─ run.bat / run.sh / run.command   # launcher (nessuna console su Windows)
-├─ setup.bat / setup.sh             # installer: scarica/prepara il runtime
-├─ install.conf                     # URL + hash del runtime Windows della Release
+├─ setup.bat / setup.sh             # installer: prepara runtime minimo e verifiche
+├─ install.conf                     # runtime preconfezionato opzionale (vuoto = bootstrap locale)
 ├─ launch.py                        # entry point Python
 ├─ app/                             # backend: API, motore, ponte Android, configurazione
 ├─ web/                             # interfaccia SPA (zero build)
@@ -200,7 +203,7 @@ rvc-portable/
 ├─ tests/                           # unit, integrazione, end-to-end
 ├─ docs/                            # installazione, Android/Dropbox, architettura, pubblicazione
 ├─ data/                            # (creata al primo avvio) config, log, cache, stato
-├─ runtime/                         # (scaricata da setup) Python portatile con il motore
+├─ runtime/                         # Python portatile + requirements; contiene prepare_runtime.bat
 ├─ Modelli/                         # i tuoi modelli .pth/.index (mai modificati)
 └─ dist/                            # (locale) archivi/release, non versionata
 ```
@@ -225,19 +228,18 @@ e `.dev/`: vedi `.gitignore` e `tools/check_repo.py`.
 | [docs/UI-STYLE.md](docs/UI-STYLE.md) · [docs/COPY-STYLE.md](docs/COPY-STYLE.md) | palette del logo, regole UI e copy |
 | [Reaper/README.md](Reaper/README.md) | integrazione REAPER: azione, auto-test, formati |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | diagnosi e rimedi |
-| [docs/PUBLISHING.md](docs/PUBLISHING.md) | pubblicare su GitHub e creare l'asset runtime |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | pubblicare su GitHub (archivi sorgente leggeri; runtime opzionale) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | sviluppo, test, regole del progetto |
 
 ---
 
 ## 📦 Release e pubblicazione
 
-- Il runtime Windows (~6 GB estratti) viene creato da `setup.bat` nella cartella del progetto
-  (Python 3.12 portatile + requirements); in alternativa è disponibile come **asset della
-  Release GitHub** (`RVC-Portable-runtime-windows-py312-cu118.zip`), scaricato e verificato
-  via SHA-256.
-- Per creare l'asset: `runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --update-install-conf`
-  (divide automaticamente in parti se supera il limite GitHub di 2 GiB per asset).
+- Gli archivi sorgente Windows/Linux/macOS sono leggeri (~2 MB): non contengono runtime,
+  pesi training né modelli. `prepare_runtime.bat` installa sul PC solo Python 3.12 portatile
+  + requirements (profilo CPU/CUDA rilevato o scelto).
+- Un runtime preconfezionato è un'opzione per uso offline, non inclusa nelle release:
+  `runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --update-install-conf`.
 - Guida completa per il maintainer: **[docs/PUBLISHING.md](docs/PUBLISHING.md)**.
 - Archivi sorgente per OS: `python tools/make_release.py --target windows --target macos --target linux`.
 

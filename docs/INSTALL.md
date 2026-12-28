@@ -1,8 +1,9 @@
 # Installazione — tutte le piattaforme
 
-RVC Portable si installa **da solo** in una cartella a tua scelta: il repository GitHub
-resta leggero (~3 MB di sorgenti), mentre al primo avvio `setup.bat` (Windows) prepara
-una volta il **runtime unificato Python 3.12** (~6 GB estratti: RVC 3.12 + TTS + training).
+RVC Portable si installa **da solo** in una cartella a tua scelta: il repository GitHub e gli
+archivi sono leggeri (~2 MB di sorgenti), mentre al primo avvio `runtime\prepare_runtime.bat`
+o `setup.bat` (Windows) prepara una volta il **runtime Python 3.12 minimo** (~6 GB dopo
+l'installazione: RVC 3.12 + TTS + training). Il pacchetto non contiene runtime, pesi né modelli.
 Nessun installer amministrativo, nessuna cartella di sistema: tutto vive nella cartella che scegli.
 
 - **Windows** (verificato): [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md)
@@ -42,8 +43,9 @@ vanno in `Modelli/`. Non serve alcun permesso di amministratore.
 
 1. **Scarica il progetto**: `git clone https://github.com/Nicotina4ever/rvc-portable.git "D:\App\RVC-Portable"`
    oppure scarica lo ZIP dalla pagina GitHub e scompattalo nella cartella scelta.
-2. **Doppio click su `setup.bat`**: crea il runtime unificato Python 3.12 in `runtime/`
-   (Python portatile + requirements) e controlla l'ambiente (la prima volta richiede qualche minuto).
+2. **Doppio click su `runtime\prepare_runtime.bat`** (menu automatico/CPU/CUDA) oppure su
+   `setup.bat`: scarica Python 3.12 portatile, installa i requirements adatti al PC in
+   `runtime/` e controlla l'ambiente (la prima volta richiede qualche minuto).
 3. **Doppio click su `run.bat`**: si apre la finestra dell'app, senza console.
 4. Al primo avvio: **Cloud → Rileva Dropbox → Attiva preset** per il flusso telefono ↔ Dropbox ↔ PC (vedi [ANDROID-BRIDGE.md](ANDROID-BRIDGE.md)).
 
@@ -55,7 +57,7 @@ setup.bat
 run.bat
 ```
 
-Se hai già l'archivio del runtime (es. per uso offline):
+Se hai già un archivio runtime preconfezionato (opzionale, da creare tu):
 
 ```bat
 set "RVC_RUNTIME_ZIP=D:\Download\RVC-Portable-runtime-windows-py312-cu118.zip"
@@ -91,8 +93,9 @@ cd /percorso/rvc-portable
 git pull
 ```
 
-Se sono cambiati i requisiti, rilancia `setup.bat` / `./setup.sh`: il runtime viene
-riutilizzato se già presente. I tuoi dati in `data/` e i modelli in `Modelli/` non vengono toccati.
+Se sono cambiati i requisiti, rilancia `runtime\python.exe -B tools\bootstrap.py --install`
+(Windows) oppure `./setup.sh`: il runtime viene riutilizzato se già presente. I tuoi dati in
+`data/` e i modelli in `Modelli/` non vengono toccati.
 
 ## Disinstallare
 

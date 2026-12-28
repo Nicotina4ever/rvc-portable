@@ -3,13 +3,14 @@
 Questa guida è per chi mantiene il repository. Gli utenti finali trovano invece le
 istruzioni in [INSTALL.md](INSTALL.md).
 
-Obiettivo: repository leggero (sorgenti, UI, docs) e **runtime pesante come asset di una
-Release**, così chi clona non scarica 5,7 GB ma li ottiene con `setup.bat` al primo avvio.
+Obiettivo: repository e archivi **leggeri** (sorgenti, UI, docs). Runtime, pesi e modelli non
+vengono distribuiti: `runtime\prepare_runtime.bat` / `setup.bat` scaricano solo Python portatile
+e i requirements adatti all'hardware del PC.
 
 Dalla 3.5.0 il runtime è **unificato su Python 3.12** (RVC 3.12 senza fairseq + TTS + training).
-`setup.bat` può crearlo direttamente nella cartella del progetto (Python portatile
-python-build-standalone + `requirements/base|runtime|extras.txt`), quindi l'asset è
-**opzionale**: resta supportato per installazioni offline o installazioni più rapide.
+`setup.bat` lo crea direttamente nella cartella del progetto (Python portatile
+python-build-standalone + `requirements/base|runtime|extras.txt`). Un asset runtime
+preconfezionato **non viene pubblicato di default**: resta un'opzione per uso offline.
 
 ## 0. Prima di pubblicare
 
@@ -43,9 +44,10 @@ git push -u origin main
 Controlla che GitHub non segnali file troppo grandi: se succede, manca una voce nel
 `.gitignore` (esegui `tools/check_repo.py` e correggi).
 
-## 2. Costruire l'asset del runtime Windows
+## 2. Costruire l'asset del runtime Windows (opzionale)
 
-Su una macchina Windows con il runtime funzionante (quella di sviluppo):
+Normalmente non serve. Su una macchina Windows con il runtime funzionante (quella di sviluppo),
+per un archivio offline opzionale:
 
 ```bat
 runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --update-install-conf
@@ -66,7 +68,7 @@ repository), usa:
 runtime\python.exe -B tools\build_runtime_asset.py --repo Nicotina4ever/rvc-portable --only-update-conf
 ```
 
-## 3. Creare la Release con il runtime
+## 3. Creare una Release con il runtime (opzionale)
 
 Su GitHub → *Releases* → *Draft a new release*:
 
@@ -104,7 +106,8 @@ setup.bat
 run.bat
 ```
 
-Verifica: download → hash SHA-256 → estrazione → `--doctor` con esito `OK` → app aperta.
+Verifica: download Python (~40 MB) → installazione requirements → `--doctor` con esito `OK`
+→ app aperta. Se provi un asset runtime opzionale, verifica anche hash SHA-256 ed estrazione.
 Su macOS/Linux: `./setup.sh` e `./run.sh`.
 
 ## 6. CI e release automatiche
@@ -112,8 +115,7 @@ Su macOS/Linux: `./setup.sh` e `./run.sh`.
 - `.github/workflows/ci.yml`: lint, test unitari/integrazione, cataloghi i18n e igiene repository
   su Windows/macOS/Linux a ogni push.
 - `.github/workflows/release.yml` (manuale): crea gli archivi **sorgente** per i tre OS.
-  Il runtime Windows non viene ricostruito in CI (servirebbe una macchina Windows con GPU e
-  ~6 GB di dipendenze): va allegato manualmente come descritto sopra.
+  Il runtime Windows non viene ricostruito né allegato in CI: viene creato sul PC dell'utente.
 - `.github/workflows/macos-bundle.yml`: costruisce il pacchetto pronto `RVC Portable.app`
   per macOS **arm64** (runner `macos-15`) con Python 3.12, requirements unificati e asset
   RVC 3.12, e produce `RVC-Portable-macOS-arm64.zip` come artefatto.
@@ -129,13 +131,14 @@ binari llama ricrea l'archivio e aggiorna `sha256`/`size` in `app/components/cat
 
 Il lock del runtime unificato Windows è `requirements/locks/windows-py312-runtime.txt`
 (rigenerabile con `runtime\python.exe -m pip freeze`). Se `RUNTIME_WINDOWS_URL` in
-`install.conf` è vuoto, `setup.bat` costruisce il runtime nella cartella; se contiene l'URL
-di una release, scarica e verifica l'asset.
+`install.conf` è vuoto (default), `setup.bat` costruisce il runtime nella cartella; se contiene
+l'URL di una release opzionale, scarica e verifica l'asset.
 
 ## 7. Note utili
 
 - GitHub limita ogni asset a **2 GiB**: da qui la divisione in parti; `setup.bat` le ricompone.
-- Non serve Git LFS: runtime e modelli non sono versionati.
+- Non serve Git LFS: runtime e modelli non sono versionati. Gli archivi sorgente non includono
+  pesi training né modelli; `make_release.py` esclude `models/`.
 - Se pubblichi anche i modelli vocali, fallo in una release separata e ricorda che i `.pth`
   possono avere licenze proprie: non caricarli senza permesso.
 - Per una release "sorgente" pronta da caricare: `python tools/make_release.py --target windows --target macos --target linux`

@@ -3,36 +3,46 @@ setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 title RVC Portable - Installazione
 rem ==========================================================================
-rem  RVC Portable - installazione Windows (nessun Python richiesto prima).
-rem  Prepara il runtime unificato Python 3.12 (PBS + requirements) e verifica.
+rem  RVC Portable - installazione Windows minima (nessun Python richiesto prima).
+rem  Scarica Python 3.12 portatile e installa i requirements nel runtime/ locale,
+rem  scegliendo automaticamente il profilo (CPU, CUDA 11.8 o CUDA 12.8).
 rem
 rem  Uso:
-rem    setup.bat               installa e verifica (pausa finale)
-rem    setup.bat --no-pause    per script/CI
-rem    setup.bat --profile cpu --no-training
-rem    setup.bat --no-models       salta il download dei modelli TTS/QA iniziali
+rem    setup.bat                    installa runtime minimo e verifica (pausa finale)
+rem    setup.bat --no-pause         per script/CI
+rem    setup.bat --profile cpu      forza CPU (auto e' il default)
+rem    setup.bat --with-training    aggiunge pesi base training (v2 48 kHz, ~400 MB)
+rem    setup.bat --with-models      scarica Qwen3-TTS Base, LFM3 e runtime llama (~7 GB)
+rem    setup.bat --no-training      salta i pacchetti del training (matplotlib)
+rem    setup.bat --no-models        compatibilita': i modelli TTS non sono piu' scaricati di default
 rem
 rem  Variabili utente opzionali:
 rem    RVC_RUNTIME_ZIP         usa un archivio locale invece del download
 rem    RVC_RUNTIME_URL         URL alternativo dell'archivio
 rem    RVC_RUNTIME_SHA256      hash alternativo
 rem    RVC_TRAINING_PACK      zip locale dei pesi base training (v2 48k)
-rem    RVC_PROFILE             auto (default, CUDA 11.8) | cpu | cuda118
+rem    RVC_PROFILE             auto (default: NVIDIA RTX 40 o precedenti -> CUDA 11.8;
+rem                            RTX 50/Hopper -> CUDA 12.8; senza NVIDIA -> CPU) | cpu | cuda118 | cuda128
 rem    RVC_NO_TRAINING=1       salta pacchetti e pesi del training
+rem    RVC_NO_MODELS=0         scarica anche i modelli TTS/QA di base
 rem ==========================================================================
 set "ROOT=%CD%"
 set "PY=%ROOT%\runtime\python.exe"
 
 if not defined RVC_NO_PAUSE set "RVC_NO_PAUSE=0"
 if not defined RVC_NO_TRAINING set "RVC_NO_TRAINING=0"
-if not defined RVC_NO_MODELS set "RVC_NO_MODELS=0"
+if not defined RVC_NO_MODELS set "RVC_NO_MODELS=1"
+if not defined RVC_WITH_TRAINING set "RVC_WITH_TRAINING=0"
 if not defined RVC_PROFILE set "RVC_PROFILE=auto"
 set "RVC_FORCE_INSTALL=0"
 :parse_args
 if "%~1"=="" goto args_done
 if /i "%~1"=="--no-pause" set "RVC_NO_PAUSE=1"
 if /i "%~1"=="--no-training" set "RVC_NO_TRAINING=1"
-if /i "%~1"=="--no-training" set "RVC_FORCE_INSTALL=1"
+if /i "%~1"=="--no-training" set "RVC_WITH_TRAINING=0"
+if /i "%~1"=="--with-training" set "RVC_WITH_TRAINING=1"
+if /i "%~1"=="--with-training" set "RVC_FORCE_INSTALL=1"
+if /i "%~1"=="--with-models" set "RVC_NO_MODELS=0"
 if /i "%~1"=="--no-models" set "RVC_NO_MODELS=1"
 if /i "%~1"=="--profile" set "RVC_PROFILE=%~2"
 if /i "%~1"=="--profile" set "RVC_FORCE_INSTALL=1"
@@ -44,7 +54,12 @@ goto parse_args
 if not exist "%ROOT%\.tmp\setup" mkdir "%ROOT%\.tmp\setup" >nul 2>&1
 
 if not exist "%PY%" goto fresh_install
-if not "%RVC_FORCE_INSTALL%"=="1" goto verify
+if "%RVC_FORCE_INSTALL%"=="1" goto update_runtime
+"%PY%" -B "%ROOT%\tools\bootstrap.py" --check >nul 2>&1
+if errorlevel 1 goto update_runtime
+goto verify
+
+:update_runtime
 set "RVC_INSTALL_PROFILE=auto"
 if defined RVC_PROFILE set "RVC_INSTALL_PROFILE=%RVC_PROFILE%"
 echo.
@@ -82,7 +97,8 @@ if defined RVC_RUNTIME_PARTS set "RUNTIME_PARTS=%RVC_RUNTIME_PARTS%"
 if defined RUNTIME_WINDOWS_PARTS set "RUNTIME_PARTS=%RUNTIME_WINDOWS_PARTS%"
 if "%RUNTIME_PARTS%"=="" set "RUNTIME_PARTS=1"
 
-rem Rilevamento hardware per il primo avvio: NVIDIA -> CUDA 11.8, altrimenti CPU.
+rem Rilevamento hardware per il primo avvio: NVIDIA RTX 40 o precedenti -> CUDA 11.8,
+rem NVIDIA Blackwell/Hopper (compute capability >= 9.0) -> CUDA 12.8, altrimenti CPU.
 rem AMD/Intel/NPU non hanno un backend RVC dedicato: si usa CPU.
 if /i "%RVC_PROFILE%"=="cpu" (
     set "RUNTIME_URL="
@@ -100,17 +116,25 @@ if /i "%RVC_PROFILE%"=="auto" (
         echo GPU NVIDIA non rilevata: uso il profilo CPU ^(AMD/Intel/NPU -> CPU^).
     ) else (
         set "RVC_CC="
-        for /f "usebackq tokens=1" %%C in (`nvidia-smi --query-gpu=compute_cap --format=csv,noheader,nounits 2^>nul`) do if not defined RVC_CC set "RVC_CC=%%C"
+        rem nvidia-smi puo' restituire ERROR su stdout se lo stdout e' una pipe (for /f):
+        rem scriviamo la risposta su un file e la leggiamo con set /p.
+        nvidia-smi --query-gpu=compute_cap --format=csv,noheader,nounits > "%ROOT%\.tmp\setup\rvc-compute-cap.txt" 2>nul
+        if exist "%ROOT%\.tmp\setup\rvc-compute-cap.txt" set /p "RVC_CC="<"%ROOT%\.tmp\setup\rvc-compute-cap.txt"
+        del /f /q "%ROOT%\.tmp\setup\rvc-compute-cap.txt" >nul 2>&1
         if defined RVC_CC (
-            for /f "tokens=1 delims=." %%M in ("!RVC_CC!") do set "RVC_MAJOR=%%M"
-            if !RVC_MAJOR! GEQ 9 (
+            set "RVC_MAJOR="
+            for /f "tokens=1 delims=. " %%M in ("!RVC_CC!") do set "RVC_MAJOR=%%M"
+            echo(!RVC_MAJOR!| findstr /r "^[0-9][0-9]*$" >nul
+            if not errorlevel 1 if !RVC_MAJOR! GEQ 9 (
                 set "RVC_PROFILE=cuda128"
                 set "RUNTIME_URL="
-                echo GPU NVIDIA Blackwell/Hopper rilevata: runtime CUDA 12.8 creato dai requirements.
+                echo GPU NVIDIA Blackwell/Hopper rilevata ^(compute capability !RVC_CC!^): runtime CUDA 12.8 creato dai requirements.
             ) else (
-                echo GPU NVIDIA rilevata: uso il runtime CUDA 11.8.
+                set "RVC_PROFILE=cuda118"
+                echo GPU NVIDIA rilevata ^(compute capability !RVC_CC!^): uso il runtime CUDA 11.8.
             )
         ) else (
+            set "RVC_PROFILE=cuda118"
             echo GPU NVIDIA rilevata: uso il runtime CUDA 11.8.
         )
     )
@@ -240,15 +264,21 @@ if errorlevel 1 (
 )
 
 if "%RVC_NO_TRAINING%"=="1" goto no_training
+if not "%RVC_WITH_TRAINING%"=="1" goto no_training_weights
 echo.
 echo Installazione dei pesi base per l'addestramento (v2 48 kHz)...
 "%PY%" -B "%ROOT%\tools\install_components.py" --component training-pretrained-v2-48k
 if errorlevel 1 (
     echo.
     echo Pesi base training non installati. Puoi riprovare da RVC Portable, sezione
-    echo Componenti, oppure rilanciare setup.bat con connessione attiva.
+    echo Componenti, oppure rilanciare setup.bat --with-training con connessione attiva.
     goto fail
 )
+goto skip_training
+
+:no_training_weights
+echo.
+echo Pesi base training non scaricati: usa --with-training per installarli.
 goto skip_training
 
 :no_training
@@ -256,6 +286,8 @@ echo.
 echo Pesi base training saltati: opzione --no-training.
 
 :skip_training
+if "%RVC_NO_MODELS%"=="1" echo.
+if "%RVC_NO_MODELS%"=="1" echo Modelli TTS/QA non scaricati: usa --with-models oppure scaricali dalla vista Spazio.
 if "%RVC_NO_MODELS%"=="1" goto skip_models
 echo.
 echo Download dei modelli TTS/QA di base (Qwen3-TTS Base, LFM3, runtime llama)...
@@ -315,7 +347,15 @@ if not exist "%PBS_DIR%\python\python.exe" (
     echo ERRORE: estrazione Python 3.12 incompleta.
     goto fail
 )
-move "%PBS_DIR%\python" "%ROOT%\runtime" >nul
+if exist "%ROOT%\runtime" (
+    xcopy /e /i /h /y /q "%PBS_DIR%\python" "%ROOT%\runtime" >nul
+    if errorlevel 1 (
+        echo ERRORE: copia di Python nella cartella runtime non riuscita.
+        goto fail
+    )
+) else (
+    move "%PBS_DIR%\python" "%ROOT%\runtime" >nul
+)
 if not exist "%PY%" (
     echo ERRORE: runtime\python.exe mancante dopo l'estrazione.
     goto fail

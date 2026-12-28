@@ -6,9 +6,15 @@ rem Per il debug usa run-console.bat.
 set "ROOT=%~dp0"
 set "PY=%ROOT%runtime\pythonw.exe"
 if not exist "%PY%" set "PY=%ROOT%.venv\Scripts\pythonw.exe"
-if not exist "%PY%" (
+set "READY=%ROOT%runtime\Lib\site-packages\fastapi\__init__.py"
+if not exist "%PY%" goto install_runtime
+if "%PY%"=="%ROOT%runtime\pythonw.exe" if not exist "%READY%" goto install_runtime
+goto launch
+
+:install_runtime
+(
     echo.
-    echo Runtime non installato: avvio la configurazione automatica...
+    echo Runtime non pronto: avvio la configurazione automatica...
     call "%~dp0setup.bat" --no-pause
     if errorlevel 1 (
         echo.
@@ -18,5 +24,6 @@ if not exist "%PY%" (
     )
 )
 
+:launch
 start "" "%PY%" "%ROOT%launch.py" %*
 endlocal
