@@ -6,7 +6,7 @@ stdin/stdout (protocollo documentato in ``app/core/worker.py``).
 
 Responsabilita' di questo modulo:
 
-- risoluzione del device richiesto (``auto`` -> cuda/mps/cpu) **senza torch**,
+- risoluzione del device richiesto (``auto`` -> cuda/cpu) **senza torch**,
   tramite il probe del runtime gia' usato dalla Diagnostica;
 - ``CUDA_VISIBLE_DEVICES`` impostata nell'ambiente del worker **prima**
   dell'import di torch (per ``cuda:N`` il worker vede solo ``cuda:0``);
@@ -156,11 +156,9 @@ class RvcEngine(Engine):
                         "python": probe.python_version,
                         "torch": probe.torch,
                         "cuda": probe.cuda,
-                        "mps": probe.mps,
                         "gpu_name": probe.gpu_name,
                         "vram_gb": probe.vram_gb,
                         "engine_ok": probe.engine_ok,
-                        "fairseq_ok": probe.fairseq_ok,
                     }
                 )
             return EngineStatus(
@@ -536,8 +534,6 @@ class RvcEngine(Engine):
                     index = 0
             visible = str(max(0, index))
             worker_device = "cuda:0"
-        elif effective == "mps":
-            worker_device = "mps"
         else:
             worker_device = "cpu"
             visible = ""
@@ -622,8 +618,6 @@ class RvcEngine(Engine):
         )
         if visible is None or visible == "":
             env["CUDA_VISIBLE_DEVICES"] = ""
-            if worker_device == "mps":
-                env.pop("CUDA_VISIBLE_DEVICES", None)
         else:
             env["CUDA_VISIBLE_DEVICES"] = str(visible)
 
@@ -935,7 +929,7 @@ def _normalize_requested_device(device: Any) -> str:
     if value.startswith("cuda:"):
         return value
     if value == "mps":
-        return "mps"
+        return "cpu"
     return "cpu"
 
 
@@ -947,6 +941,8 @@ def _normalize_effective_device(device: Any) -> str:
     if value in ("cuda", "cuda:"):
         return "cuda:0"
     if value == "cpu:":
+        return "cpu"
+    if value == "mps":
         return "cpu"
     return value or "cpu"
 

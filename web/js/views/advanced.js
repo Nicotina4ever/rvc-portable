@@ -22,8 +22,7 @@ function deviceOptions() {
     { value: "auto", label: t("advanced.deviceAuto") },
     { value: "cpu", label: t("advanced.deviceCpu") },
     { value: "cuda:0", label: t("advanced.deviceCuda") },
-    { value: "mps", label: t("advanced.deviceMps") },
-  ];
+    ];
   const seen = new Set(options.map((item) => item.value));
   const hardware = state.hardware || {};
   for (const device of hardware.devices || []) {
@@ -124,9 +123,7 @@ export const advancedView = {
         probeRow(t("advanced.python"), probe.python_version || probe.python_executable || "—"),
         probeRow(t("advanced.torch"), probe.torch || "—"),
         probeRow(t("advanced.engineOk"), boolBadge(probe.engine_ok)),
-        probeRow(t("advanced.fairseqOk"), boolBadge(probe.fairseq_ok)),
         probeRow(t("advanced.cudaAvailable"), boolBadge(Boolean(probe.cuda))),
-        probeRow(t("advanced.mpsAvailable"), boolBadge(Boolean(probe.mps))),
         probeRow(t("advanced.gpuName"), probe.gpu_name || "—"),
         probeRow(t("advanced.vram"), probe.vram_gb !== null && probe.vram_gb !== undefined ? parseFloat(probe.vram_gb).toFixed(1) + " GB" : "—"),
         probeRow(t("advanced.checkedAt"), probe.checked_at ? formatDateTime(probe.checked_at) : "—"),

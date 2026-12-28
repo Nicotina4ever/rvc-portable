@@ -40,11 +40,9 @@ class RuntimeProbe:
     python_version: str = ""
     torch: str = ""
     cuda: bool = False
-    mps: bool = False
     gpu_name: str = ""
     vram_gb: Optional[float] = None
     engine_ok: bool = False
-    fairseq_ok: bool = False
     base_models_dir: str = ""
     base_models: Dict[str, int] = field(default_factory=dict)
     base_models_missing: List[str] = field(default_factory=list)
@@ -60,11 +58,9 @@ class RuntimeProbe:
             "torch": self.torch,
             "torch_lt_26": _version_lt(self.torch, (2, 6)),
             "cuda": self.cuda,
-            "mps": self.mps,
             "gpu_name": self.gpu_name,
             "vram_gb": self.vram_gb,
             "engine_ok": self.engine_ok,
-            "fairseq_ok": self.fairseq_ok,
             "base_models_dir": self.base_models_dir,
             "base_models": self.base_models,
             "base_models_missing": self.base_models_missing,
@@ -82,8 +78,7 @@ PROBE_SCRIPT = r"""
 import json, os, sys, importlib.util
 
 out = {"python_executable": sys.executable, "python_version": sys.version.split()[0],
-       "available": True, "torch": "", "cuda": False, "mps": False,
-       "gpu_name": "", "vram_gb": None, "engine_ok": False, "fairseq_ok": False,
+       "available": True, "torch": "", "cuda": False,        "gpu_name": "", "vram_gb": None, "engine_ok": False,
        "base_models_dir": "", "base_models": {}, "base_models_missing": [], "error": ""}
 
 def _spec(name):
@@ -97,7 +92,6 @@ worker = os.path.join(project_root, "app", "rvc312", "worker.py")
 out["engine_ok"] = bool(
     os.path.isfile(worker) and _spec("torch") is not None and _spec("transformers") is not None
 )
-out["fairseq_ok"] = _spec("fairseq") is not None
 
 base = os.path.join(project_root, "models", "rvc312-base")
 out["base_models_dir"] = base if os.path.isdir(base) else ""
@@ -122,10 +116,6 @@ try:
             out["vram_gb"] = round(float(props.total_memory) / (1024 ** 3), 1)
         except Exception as exc:
             out["error"] = "cuda-info: " + repr(exc)
-    try:
-        out["mps"] = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
-    except Exception:
-        out["mps"] = False
 except Exception as exc:
     out["error"] = "torch: " + repr(exc)
 
@@ -194,12 +184,10 @@ def probe_engine(paths: AppPaths, force: bool = False, timeout: float = 180.0) -
     probe.python_version = str(data.get("python_version") or "")
     probe.torch = str(data.get("torch") or "")
     probe.cuda = bool(data.get("cuda"))
-    probe.mps = bool(data.get("mps"))
     probe.gpu_name = str(data.get("gpu_name") or "")
     vram = data.get("vram_gb")
     probe.vram_gb = float(vram) if vram is not None else None
     probe.engine_ok = bool(data.get("engine_ok"))
-    probe.fairseq_ok = bool(data.get("fairseq_ok"))
     probe.base_models_dir = str(data.get("base_models_dir") or "")
     probe.base_models = {
         str(k): int(v) for k, v in (data.get("base_models") or {}).items()
@@ -243,8 +231,6 @@ def effective_device(requested: str, probe: RuntimeProbe) -> Tuple[str, List[str
     if requested == "auto":
         if probe.cuda:
             return "cuda:0", warnings
-        if probe.mps:
-            return "mps", warnings
         return "cpu", warnings
     if requested.startswith("cuda"):
         if probe.cuda:
@@ -252,9 +238,7 @@ def effective_device(requested: str, probe: RuntimeProbe) -> Tuple[str, List[str
         warnings.append("CUDA non disponibile: uso CPU")
         return "cpu", warnings
     if requested == "mps":
-        if probe.mps:
-            return "mps", warnings
-        warnings.append("MPS non disponibile: uso CPU")
+        warnings.append("MPS non supportato dal motore RVC 3.12: uso CPU")
         return "cpu", warnings
     return "cpu", warnings
 

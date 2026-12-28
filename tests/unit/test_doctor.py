@@ -18,7 +18,6 @@ def good_probe() -> RuntimeProbe:
         gpu_name="NVIDIA RTX",
         vram_gb=8.0,
         engine_ok=True,
-        fairseq_ok=False,
         base_models_dir="models/rvc312-base",
         base_models={
             "hubert_base/pytorch_model.bin": 200 * 1024 * 1024,

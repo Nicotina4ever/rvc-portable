@@ -21,8 +21,7 @@ router = APIRouter(tags=["hardware"])
 LOGGER = logging.getLogger("rvc.api")
 
 DIRECTML_NOTE = (
-    "DirectML non e' supportato dal motore rvc-python: usa auto, cpu, cuda "
-    "oppure mps (solo macOS)."
+    "DirectML e MPS non sono supportati dal motore RVC 3.12: usa auto, cpu o cuda."
 )
 
 
@@ -73,15 +72,6 @@ def _device_options(
             reason += " (%.1f GB VRAM)" % probe.vram_gb
         options.append(
             {"id": "cuda:0", "label": label, "available": True, "reason": reason}
-        )
-    if probe.mps:
-        options.append(
-            {
-                "id": "mps",
-                "label": "Apple Silicon (MPS)",
-                "available": True,
-                "reason": "MPS disponibile (sperimentale per RVC)",
-            }
         )
     return options
 

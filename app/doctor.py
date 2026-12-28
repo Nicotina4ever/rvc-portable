@@ -128,16 +128,6 @@ def run_checks(
                 params={"gpu": probe.gpu_name, "vram_gb": probe.vram_gb},
             )
         )
-    elif probe.mps:
-        checks.append(
-            Check(
-                id="cuda",
-                label="Accelerazione",
-                status=WARN,
-                detail="MPS disponibile (sperimentale per RVC); fallback CPU consigliato",
-                params={"mps": True},
-            )
-        )
     else:
         checks.append(
             Check(

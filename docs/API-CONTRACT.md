@@ -123,7 +123,7 @@ sconosciuta restituisce `index.html` (SPA fallback).
   "ui": { "language": "it", "theme": "dark", "last_view": "dashboard", "compact": false }
 }
 ```
-Valori validi: `method ∈ {rmvpe,harvest,crepe,pm}`, `device ∈ {auto,cpu,cuda,cuda:N,mps}`,
+Valori validi: `method ∈ {rmvpe,harvest,crepe,pm}`, `device ∈ {auto,cpu,cuda,cuda:N}`,
 `theme ∈ {dark,light,system}`, `output_format ∈ {wav,flac}`, `watch_mode ∈ {auto,native,polling}`.
 
 Note ponte Android: con `android.enabled` e `same_name_output` attivi, i job con

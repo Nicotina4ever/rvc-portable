@@ -170,8 +170,7 @@ export const dashboardView = {
           div(
             "status-tags",
             badge(probe.cuda ? t("advanced.cudaAvailable") : t("advanced.cpuOnly"), probe.cuda ? "ok" : "neutral"),
-            probe.mps ? badge(t("advanced.mpsAvailable"), "ok") : null
-          )
+                )
         );
       }
 

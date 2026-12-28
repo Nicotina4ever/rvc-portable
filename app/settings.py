@@ -25,7 +25,7 @@ F0_METHODS = ("rmvpe", "harvest", "crepe", "pm")
 OUTPUT_FORMATS = ("wav", "flac")
 THEMES = ("dark", "light", "system")
 WATCH_MODES = ("auto", "native", "polling")
-DEVICE_VALUES = ("auto", "cpu", "cuda", "mps")
+DEVICE_VALUES = ("auto", "cpu", "cuda")
 
 DEFAULT_IGNORE_GLOBS = ["*.tmp", "*.part", "*.crdownload", "~$*", ".*"]
 
@@ -136,9 +136,11 @@ class EngineSettings(BaseModel):
             return "cuda:0"
         if value in ("cpu:",):
             return "cpu"
+        if value == "mps":
+            return "auto"
         if value == "dml:0":
             raise ValueError(
-                "DirectML non e' supportato dal motore rvc-python; usa auto/cpu/cuda"
+                "DirectML non e' supportato dal motore RVC 3.12; usa auto/cpu/cuda"
             )
         if value.startswith("cuda:") and value[5:].isdigit():
             return value
@@ -465,11 +467,12 @@ def _migrate_flat_v2(flat: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
         warnings.append("migrazione: metodo 'fcpe' non supportato, impostato 'rmvpe'")
 
     device = str(flat.get("device", "auto") or "auto").strip().lower()
-    if device.startswith("dml"):
-        device = "auto"
+    if device.startswith("dml") or device == "mps":
         warnings.append(
-            "migrazione: DirectML non supportato dal motore, device impostato 'auto'"
+            "migrazione: %s non supportato dal motore RVC 3.12, device impostato 'auto'"
+            % ("DirectML" if device.startswith("dml") else "MPS")
         )
+        device = "auto"
     engine = {"device": device or "auto"}
 
     cloud: Dict[str, Any] = {

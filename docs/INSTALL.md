@@ -17,7 +17,7 @@ Nessun installer amministrativo, nessuna cartella di sistema: tutto vive nella c
 | Python | **non richiesto** (`setup.bat` prepara Python 3.12 in `runtime/`) | **3.12** (o `RVC Portable.app` senza Python) | **3.12** |
 | Strumenti | — | — | `python3.12-venv` |
 | Disco | ~12 GB liberi durante l'installazione (~7 GB dopo) | ~7 GB | ~7 GB |
-| GPU | opzionale; NVIDIA CUDA 11.8+ consigliata | opzionale; MPS sperimentale | opzionale; NVIDIA CUDA 11.8+ |
+| GPU | opzionale; NVIDIA CUDA 11.8+ consigliata | opzionale; CPU (MPS non supportato dal motore) | opzionale; NVIDIA CUDA 11.8+ |
 | Browser | Edge o Chrome | Safari/Chrome/Edge | Chrome/Chromium |
 
 La conversione funziona **anche su CPU** (più lenta); la GPU è consigliata.
@@ -79,7 +79,7 @@ Opzioni utili:
 ```bash
 ./setup.sh --profile cpu       # forza CPU (nessuna GPU)
 ./setup.sh --profile cuda118   # Linux con NVIDIA CUDA 11.8
-./setup.sh --profile mps       # macOS: Metal/MPS (sperimentale per RVC)
+./setup.sh --profile mps       # macOS: build PyTorch Metal/CPU (RVC gira su CPU)
 ./setup.sh --no-training       # salta matplotlib e i pesi training
 ./setup.sh --offline wheelhouse/   # installazione da wheel locali
 ```

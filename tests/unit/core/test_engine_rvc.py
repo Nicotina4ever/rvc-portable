@@ -49,9 +49,7 @@ def fake_probe(monkeypatch):
         python_version="3.9.13",
         torch="2.0.0+cu118",
         cuda=False,
-        mps=False,
         engine_ok=True,
-        fairseq_ok=True,
         base_models={"hubert_base.pt": 1, "rmvpe.pt": 1},
     )
     monkeypatch.setattr(
@@ -226,7 +224,7 @@ def test_create_engine_returns_null_without_runtime(tmp_path):
         ("CUDA:2", "cuda:2"),
         ("dml:0", "cpu"),
         ("cpu:", "cpu"),
-        ("mps", "mps"),
+        ("mps", "cpu"),
         ("boh", "cpu"),
     ],
 )
@@ -236,7 +234,7 @@ def test_normalize_requested_device(requested, expected):
 
 @pytest.mark.parametrize(
     "device,expected",
-    [("cuda", "cuda:0"), ("cuda:1", "cuda:1"), ("cpu:", "cpu"), ("dml:0", "cpu"), ("mps", "mps")],
+    [("cuda", "cuda:0"), ("cuda:1", "cuda:1"), ("cpu:", "cpu"), ("dml:0", "cpu"), ("mps", "cpu")],
 )
 def test_normalize_effective_device(device, expected):
     assert _normalize_effective_device(device) == expected

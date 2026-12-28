@@ -153,3 +153,23 @@ Attivo di default: il batch viene scelto dalla VRAM e dal preset (8 GB = 8/6/4 p
 Veloce/Bilanciato/Qualità; meno VRAM scende, più VRAM sale fino a un tetto). Prima del
 training il motore RVC viene scaricato per liberare memoria. Disattiva l'interruttore per
 inserire un valore manuale.
+
+## Test automatico e verifica reale (28/12/2026)
+
+- A fine training i checkpoint salvati ogni `Salva ogni N epoche` vengono provati
+  automaticamente sul **campione di test** con due passate di conversione; il punteggio
+  confronta F0, brillantezza, voce e clipping e il migliore diventa il modello finale.
+- **Test Nicola** (dataset `Modelli/Dataset_Spot_Locali`, 10 file scelti = 8,97 minuti, non
+  tutti i 503): 10 epoche, batch 8 su RTX 4060 Ti, validazione di 8 s da `01 - 104 .mp3`
+  (non inclusa tra i 10 file). Output: `Modelli/Test-Nicola.pth` +
+  `added_IVF672_Flat_nprobe_1_Test-Nicola_v2.index`; 3 checkpoint valutati (e5, finale, e10,
+  due conversioni ciascuno), migliore `e5` con score 2,55. La prova del modello finale
+  (7,98 s) ha richiesto 3,4 s. Il job era di prova: cache rimossa, modello conservato.
+- **Test periodico durante il training**: non attivato di default. Eseguirlo a ogni epoca
+  consuma GPU e VRAM condivisa col training e allunga sensibilmente i tempi; la valutazione
+  automatica di fine training copre già il confronto tra checkpoint. Per training lunghi si
+  può aggiungere in futuro un'opzione esplicita (es. ogni N checkpoint, in CPU/su richiesta).
+- **Campione generato da TTS**: tecnicamente possibile e automatizzabile (fissare una frase
+  TTS, convertirla a ogni checkpoint), ma richiede un modello TTS scaricato in memoria e
+  aggiunge tempo; non è necessario per il confronto, perché un campione audio pulito mai visto
+  nel training è più oggettivo. Non è attivato.

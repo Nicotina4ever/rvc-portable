@@ -20,7 +20,7 @@ transformers 4.57.3 (`runtime/`, con `runtime/llama/` per LFM).
 
 LFM usa il componente `llama-runtime-win-x64` (Windows) e il modello `lfm3-audio-2b-q8`,
 entrambi scaricabili/rimovibili da **Spazio e manutenzione**; su macOS/Linux il runtime
-llama per LFM non è disponibile. RVC usa CUDA o MPS (sperimentale); i worker TTS usano
+llama per LFM non è disponibile. RVC usa CUDA o CPU (MPS non supportato dal motore 3.12); i worker TTS usano
 CUDA se presente, altrimenti CPU.
 
 ## Come funziona l'integrazione

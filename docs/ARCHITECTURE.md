@@ -155,7 +155,7 @@ documentato come lavoro futuro, non come blocco della 3.0.
 | OS | Runtime | Engine | Stato |
 |---|---|---|---|
 | Windows 10/11 x64 | `runtime/` Python 3.12 portatile (preparato da `setup.bat`) oppure asset | torch 2.7.1+cu118 | verificato (RVC 3.12, TTS, training) |
-| macOS 12+ arm64 | `runtime/` venv Python 3.12 (`bootstrap.py`) o `RVC Portable.app` | torch 2.7.1 CPU/MPS | bundle arm64; MPS sperimentale |
+| macOS 12+ arm64 | `runtime/` venv Python 3.12 (`bootstrap.py`) o `RVC Portable.app` | torch 2.7.1 CPU | bundle arm64; RVC su CPU (MPS non supportato dal motore) |
 | Linux x86_64 | `runtime/` venv Python 3.12 | torch 2.7.1 CUDA/CPU | bootstrap + CI (CPU) |
 
 Il backend e la UI sono identici ovunque; cambia solo il provisioning del runtime. I pin sono

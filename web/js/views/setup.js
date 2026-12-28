@@ -12,7 +12,6 @@ const DEVICES = [
   { value: "auto", labelKey: "setup.deviceAuto", hintKey: "setup.deviceAutoHint" },
   { value: "cuda:0", labelKey: "advanced.deviceCuda", hintKey: "setup.deviceCudaHint" },
   { value: "cpu", labelKey: "advanced.deviceCpu", hintKey: "setup.deviceCpuHint" },
-  { value: "mps", labelKey: "advanced.deviceMps", hintKey: "setup.deviceMpsHint" },
 ];
 
 export const setupView = {

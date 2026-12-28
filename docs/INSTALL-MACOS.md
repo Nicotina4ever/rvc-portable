@@ -39,9 +39,8 @@ cd "/Applications/RVC Portable.app/Contents/Resources"
 
 - Solo **Apple Silicon (arm64)**: torch 2.7.1 non pubblica wheel macOS Intel.
 - Il pacchetto non include i modelli vocali `.pth`/`.index` (si copiano in `Modelli/`).
-- RVC può usare **MPS (Metal)** in modo sperimentale (device `auto`/`mps`): se un'operazione
-  non è supportata, scegli `cpu` nelle Avanzate. Su Apple Silicon la CPU è più lenta di una
-  GPU NVIDIA.
+- Il motore **RVC 3.12 gira su CPU** su macOS: **MPS non è supportato** dal motore (non è
+  offerto nelle impostazioni). Su Apple Silicon la CPU è più lenta di una GPU NVIDIA.
 - I worker TTS usano CUDA se disponibile, altrimenti **CPU** (non usano MPS).
 - **LFM3 TTS/QA** richiede i binari `llama-cli`/`llama-tts`, non inclusi nel bundle macOS (il
   componente runtime llama è disponibile solo per Windows): su macOS LFM non è utilizzabile.

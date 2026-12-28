@@ -16,7 +16,6 @@ def _probe(**overrides) -> devices.RuntimeProbe:
         python_version="3.9.13",
         torch="2.0.0+cu118",
         engine_ok=True,
-        fairseq_ok=True,
         base_models_dir="C:/runtime/rvc/base_model",
         checked_at=0.0,
     )
@@ -36,7 +35,7 @@ def _patch_probe(monkeypatch, probe):
 
 
 def test_hardware_cpu_only(client, auth, monkeypatch, manager):
-    calls = _patch_probe(monkeypatch, _probe(cuda=False, mps=False))
+    calls = _patch_probe(monkeypatch, _probe(cuda=False))
     manager.settings.engine.device = "auto"
     response = client.get("/api/hardware", headers=auth)
     assert response.status_code == 200, response.text
@@ -57,8 +56,8 @@ def test_hardware_cpu_only(client, auth, monkeypatch, manager):
     assert any("DirectML" in note for note in data["notes"])
 
 
-def test_hardware_cuda_and_mps_options(client, auth, monkeypatch, manager):
-    probe = _probe(cuda=True, mps=False, gpu_name="NVIDIA RTX 3060", vram_gb=12.0)
+def test_hardware_cuda_options(client, auth, monkeypatch, manager):
+    probe = _probe(cuda=True, gpu_name="NVIDIA RTX 3060", vram_gb=12.0)
     _patch_probe(monkeypatch, probe)
     manager.settings.engine.device = "auto"
     data = client.get("/api/hardware", headers=auth).json()
@@ -69,14 +68,10 @@ def test_hardware_cuda_and_mps_options(client, auth, monkeypatch, manager):
     assert "12.0 GB" in cuda["reason"]
     assert data["effective_device"] == "cuda:0"
 
-    probe.mps = True
-    data = client.get("/api/hardware", headers=auth).json()
-    ids = [device["id"] for device in data["devices"]]
-    assert "mps" in ids
 
 
 def test_hardware_requested_cuda_falls_back(client, auth, monkeypatch, manager):
-    probe = _probe(cuda=False, mps=False)
+    probe = _probe(cuda=False)
     _patch_probe(monkeypatch, probe)
     manager.settings.engine.device = "cuda:0"
     data = client.get("/api/hardware", headers=auth).json()

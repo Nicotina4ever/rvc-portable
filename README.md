@@ -81,7 +81,7 @@ Guida completa: **[docs/ANDROID-BRIDGE.md](docs/ANDROID-BRIDGE.md)**.
   **indice assegnabile a mano** per modello dalla vista Modelli (elenco di tutti gli indici).
 - **Configurazione completa**: cartelle, modello, pitch, metodo F0 (`rmvpe`, `harvest`, `crepe`, `pm`),
   protezione consonanti, index rate, **formant shift** (−12…+12), parametri esperti, device
-  (auto/CPU/CUDA/MPS).
+  (auto/CPU/CUDA; MPS non supportato dal motore).
 - **Addestramento**: crea un modello `.pth` + `.index` da una cartella/ZIP di audio, con preset,
   avanzamento per stadio, annulla/riprendi e test del modello. Guida: [docs/TRAINING.md](docs/TRAINING.md).
 - **Voce (TTS)**: testo completo sempre visibile e modificabile, diviso in chunk automatici;
@@ -165,8 +165,8 @@ Prerequisiti: Python 3.12 esatto; per CUDA i driver NVIDIA.
 Guida: [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
 
 **Profili runtime**: `--profile cpu` installa torch CPU; `--profile cuda118` torch CUDA 11.8
-(default su Windows); `auto` usa PyPI su Linux (CUDA 12) e macOS (MPS); `mps` è solo macOS
-(Metal, sperimentale per RVC; i worker TTS usano CPU/CUDA). `--no-training` salta
+(default su Windows); `auto` usa PyPI su Linux (CUDA 12) e macOS (profilo `mps` = build PyTorch Metal/CPU);
+il device RVC resta CPU/CUDA, MPS non è supportato dal motore 3.12. `--no-training` salta
 `requirements/training.txt` (matplotlib) e i pesi base training; scikit-learn resta perché
 richiesto da librosa.
 
@@ -344,6 +344,11 @@ Sul runtime unificato Python 3.12, profilo A, sono stati superati:
   Audio8 Realistic-Air e LFM3 TTS;
 - suite completa: `RVC_E2E=1 python -m pytest tests -q` → **297 passed, 0 skipped**
   (inclusi E2E reale RVC e i 6 test del worker in precedenza saltati).
+- training **Test Nicola**: 10 file del dataset (8,97 min), 10 epoche, batch 8, validazione
+  automatica di 3 checkpoint, modello `Modelli/Test-Nicola.pth` + indice; test di conversione
+  del modello riuscito. Dettagli e limiti in [docs/TRAINING.md](docs/TRAINING.md).
+- probe/diagnostica aggiornati: rimosso `fairseq` (non più usato da RVC 3.12) e rimosso MPS
+  dalle scelte dispositivo (il motore usa CUDA o CPU).
 
 I modelli opzionali sono scaricabili e rimovibili dalla vista **Spazio e manutenzione**:
 dopo queste verifiche i pesi TTS possono essere rimossi dalla copia locale per liberare
